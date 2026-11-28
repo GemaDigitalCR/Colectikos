@@ -11,6 +11,8 @@ const coordenadas = [
   {"nombre": "Volcán Barva", "latitude": 10.134591243167192, "longitude": -84.10103607177734},
   {"nombre": "Volcán Irazú", "latitude": 9.979313670986756, "longitude": -83.85291242599487},
   {"nombre": "Volcán Turrialba", "latitude": 10.024921319207869, "longitude": -83.76813292503357},
+  {"nombre": "Cerro del Tortuguero", "latitude": 10.584241221846682, "longitude": -83.52731470718622},
+  {"nombre": "Cerro Pelado", "latitude": 10.369528154934699, "longitude": -85.01431001013572},
   {"nombre": "Parque Nacional Barbilla", "latitude": 9.971520119853315, "longitude": -83.45421290397644},
   {"nombre": "Parque Nacional Barra Honda", "latitude": 10.17412030006764, "longitude": -85.35242512822151},
   {"nombre": "Parque Nacional Braulio Carrillo", "latitude": 10.16012351290124, "longitude": -83.97412801504159},
@@ -74,6 +76,9 @@ const coordenadas = [
   {"nombre": "Catarata Vuelta del Cañón", "latitude": 10.278210948102941, "longitude": -84.258210948102941},
   {"nombre": "Río Naranjo", "latitude": 9.428210948102941, "longitude": -84.078210948102941},
   {"nombre": "Catarata Los Chorros", "latitude": 10.055399442736428, "longitude": -84.27960421932205},
+  {"nombre": "El Salto de la Novia", "latitude": 9.830905016205897, "longitude": -83.84014200548356},
+  {"nombre": "Los Campesinos", "latitude": 9.459951379983826, "longitude": -84.0058256172094},
+  {"nombre": "Río Sixaola", "latitude": 9.56519881545997, "longitude": -82.70834764125382},
   {"nombre": "Laguna Hule", "latitude": 10.294210948102941, "longitude": -84.208210948102941},
   {"nombre": "Laguna Botos (Volcán Poás)", "latitude": 10.202210948102941, "longitude": -84.232210948102941},
   {"nombre": "Laguna Sierpe", "latitude": 8.818210948102941, "longitude": -83.478210948102941},
@@ -100,7 +105,10 @@ const coordenadas = [
   {"nombre": "Manzanillo (Limón)", "latitude": 9.631210948102941, "longitude": -82.656210948102941},
   {"nombre": "Ostional", "latitude": 9.998210948102941, "longitude": -85.702210948102941},
   {"nombre": "Caño Negro", "latitude": 10.892210948102941, "longitude": -84.792210948102941},
-  {"nombre": "Isla del Caño", "latitude": 8.705210948102941, "longitude": -83.882210948102941}
+  {"nombre": "Isla del Caño", "latitude": 8.705210948102941, "longitude": -83.882210948102941},
+  {"nombre": "Humedal Térraba-Sierpe", "latitude": 8.883437800513182, "longitude": -83.58247978614114},
+  {"nombre": "Reserva de Vida Silvestre Bahía Junquillal", "latitude": 10.968709544469984, "longitude": -85.68675787663172},
+  {"nombre": "Bosque Eterno de los Niños", "latitude": 10.340218263310721, "longitude": -84.70020410547706}
 ];
 
 async function main() {

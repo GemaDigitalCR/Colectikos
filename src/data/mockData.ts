@@ -191,6 +191,28 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Volcanes/Postales-volcanes-Turrialba.png"
   },
   {
+    "id": "107",
+    "nombre": "Cerro del Tortuguero",
+    "nombre_en": "Tortuguero Hill",
+    "categoria": "VOLCAN",
+    "descripcion": "Antiguo cono volcánico extinto con vistas panorámicas a los canales y el Caribe.",
+    "descripcion_en": "Ancient extinct volcanic cone with panoramic views of the canals and the Caribbean.",
+    "ubicacion": "Pococí, Limón",
+    "ubicacion_en": "Pococi, Limon",
+    "imagenUrl": "/images/Postales_Generales/Volcanes/Postales-volcanes-cerro-del-tortuguero.png"
+  },
+  {
+    "id": "108",
+    "nombre": "Cerro Pelado",
+    "nombre_en": "Cerro Pelado",
+    "categoria": "VOLCAN",
+    "descripcion": "Antiguo domo volcánico de crestas doradas y espectaculares vistas de 360 grados.",
+    "descripcion_en": "Ancient volcanic dome with golden ridges and spectacular 360-degree views.",
+    "ubicacion": "Cañas, Guanacaste",
+    "ubicacion_en": "Canas, Guanacaste",
+    "imagenUrl": "/images/Postales_Generales/Volcanes/Postales-volcanes-cerro-pelado.png"
+  },
+  {
     "id": "17",
     "nombre": "Monumento Nacional Guayabo",
     "nombre_en": "Guayabo National Monument",
@@ -895,6 +917,39 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-los-chorros.png"
   },
   {
+    "id": "109",
+    "nombre": "El Salto de la Novia",
+    "nombre_en": "El Salto de la Novia Waterfall",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Imponente caída de agua rodeada de leyendas en las montañas del Valle de Ujarrás.",
+    "descripcion_en": "Imposing waterfall steeped in legend in the mountains of the Ujarrás Valley.",
+    "ubicacion": "Paraíso, Cartago",
+    "ubicacion_en": "Paraiso, Cartago",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-el-salto-de-la-novia.png"
+  },
+  {
+    "id": "110",
+    "nombre": "Los Campesinos",
+    "nombre_en": "Los Campesinos Waterfall",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Cataratas, pozas cristalinas y puentes colgantes en el corazón de la montaña.",
+    "descripcion_en": "Waterfalls, crystal-clear pools, and hanging bridges in the heart of the mountains.",
+    "ubicacion": "Quepos, Puntarenas",
+    "ubicacion_en": "Quepos, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-los-campesinos.png"
+  },
+  {
+    "id": "111",
+    "nombre": "Río Sixaola",
+    "nombre_en": "Sixaola River",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Majestuoso río fronterizo del Caribe Sur rodeado de exuberante selva tropical.",
+    "descripcion_en": "Majestic border river of the South Caribbean surrounded by lush rainforest.",
+    "ubicacion": "Talamanca, Limón",
+    "ubicacion_en": "Talamanca, Limon",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-sixaola.png"
+  },
+  {
     "id": "76",
     "nombre": "Laguna Hule",
     "nombre_en": "Hule Lagoon",
@@ -1179,5 +1234,38 @@ export const mockLugares: Lugar[] = [
     "ubicacion": "Osa, Puntarenas",
     "ubicacion_en": "Osa, Puntarenas",
     "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-isla-del-cano.png"
+  },
+  {
+    "id": "112",
+    "nombre": "Humedal Térraba-Sierpe",
+    "nombre_en": "Térraba-Sierpe Wetland",
+    "categoria": "BOSQUES_RESERVAS",
+    "descripcion": "El ecosistema de manglares y humedales más extenso y biodiverso de Costa Rica.",
+    "descripcion_en": "Costa Rica's largest and most biodiverse mangrove and wetland ecosystem.",
+    "ubicacion": "Osa, Puntarenas",
+    "ubicacion_en": "Osa, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-humedal-nacional-terraba-sierpe.png"
+  },
+  {
+    "id": "113",
+    "nombre": "Reserva de Vida Silvestre Bahía Junquillal",
+    "nombre_en": "Bahía Junquillal Wildlife Refuge",
+    "categoria": "BOSQUES_RESERVAS",
+    "descripcion": "Santuario costero de bosque seco tropical, manglares y aguas tranquilas en el Pacífico Norte.",
+    "descripcion_en": "Coastal sanctuary of tropical dry forest, mangroves, and calm waters in the North Pacific.",
+    "ubicacion": "La Cruz, Guanacaste",
+    "ubicacion_en": "La Cruz, Guanacaste",
+    "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-refugio-nacional-de-vida-silvestre-bahia-junquillal.png"
+  },
+  {
+    "id": "114",
+    "nombre": "Bosque Eterno de los Niños",
+    "nombre_en": "Children's Eternal Rainforest",
+    "categoria": "BOSQUES_RESERVAS",
+    "descripcion": "La reserva privada más grande de Costa Rica, nacida del sueño de niños de todo el mundo.",
+    "descripcion_en": "Costa Rica's largest private reserve, born from the dream of children around the world.",
+    "ubicacion": "San Carlos, Alajuela",
+    "ubicacion_en": "San Carlos, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-bosque-eterno-de-los-ninos.png"
   }
 ];
