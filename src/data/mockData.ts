@@ -918,7 +918,7 @@ export const mockLugares: Lugar[] = [
   },
   {
     "id": "109",
-    "nombre": "El Salto de la Novia",
+    "nombre": "Catarata El Salto de la Novia",
     "nombre_en": "El Salto de la Novia Waterfall",
     "categoria": "RIOS_Y_CATARATAS",
     "descripcion": "Imponente caída de agua rodeada de leyendas en las montañas del Valle de Ujarrás.",
@@ -929,7 +929,7 @@ export const mockLugares: Lugar[] = [
   },
   {
     "id": "110",
-    "nombre": "Los Campesinos",
+    "nombre": "Catarata Los Campesinos",
     "nombre_en": "Los Campesinos Waterfall",
     "categoria": "RIOS_Y_CATARATAS",
     "descripcion": "Cataratas, pozas cristalinas y puentes colgantes en el corazón de la montaña.",

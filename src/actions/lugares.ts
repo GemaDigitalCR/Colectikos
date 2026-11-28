@@ -45,7 +45,7 @@ const fetchCachedLugares = unstable_cache(
       ubicacion_en: undefined,
     }));
   },
-  ['db-lugares-v3'],
+  ['db-lugares-v4'],
   { revalidate: 3600, tags: ['lugares'] }
 );
 
