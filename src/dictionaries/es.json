@@ -24,7 +24,16 @@
   "communityPage": {
     "title": "Álbum de la Comunidad",
     "subtitle1": "Convirtiendo lo Artificial en Natural.",
-    "subtitle2": "Esta es nuestra GALERÍA para exhibir las mejores fotografías de nuestros miembros de la comunidad Colectikos."
+    "subtitle2": "Esta es nuestra GALERÍA para exhibir las mejores fotografías de nuestros miembros de la comunidad Colectikos.",
+    "preferIllustrations": "Prefiero ilustraciones",
+    "preferPhotos": "Prefiero fotos",
+    "photosCount": "{filled} de {total} fotos",
+    "submitPhoto": "Enviar mi foto",
+    "submitBetterPhoto": "Proponer nueva foto",
+    "noPhotoYet": "Sin foto aún",
+    "openSlotHint": "¿Tenés una foto de este lugar?",
+    "photoBy": "Foto por",
+    "visitedBadge": "Visitado"
   },
   "home": {
     "subtitleLine1": "Descubre Costa Rica",

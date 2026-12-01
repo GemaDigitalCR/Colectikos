@@ -11,6 +11,11 @@ export interface Lugar {
   ubicacion: string;
   ubicacion_en?: string | null;
   imagenUrl: string;
+  communityImageUrl?: string | null;
+  communityPhotoAuthor?: string | null;
+  communityPhotoShortTitle?: string | null;
+  communityPhotoShortTitleEn?: string | null;
+  communityPhotoPosition?: string | null;
 }
 
 export const mockLugares: Lugar[] = [

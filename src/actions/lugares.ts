@@ -17,6 +17,11 @@ const fetchCachedLugares = unstable_cache(
         ubicacion: true,
         imagenUrl: true,
         grupo_variante: true,
+        communityImageUrl: true,
+        communityPhotoAuthor: true,
+        communityPhotoShortTitle: true,
+        communityPhotoShortTitleEn: true,
+        communityPhotoPosition: true,
       }
     });
 
@@ -43,9 +48,14 @@ const fetchCachedLugares = unstable_cache(
       nombre_en: l.nombre_en || undefined,
       descripcion_en: l.descripcion_en || undefined,
       ubicacion_en: undefined,
+      communityImageUrl: l.communityImageUrl || null,
+      communityPhotoAuthor: l.communityPhotoAuthor || null,
+      communityPhotoShortTitle: l.communityPhotoShortTitle || null,
+      communityPhotoShortTitleEn: l.communityPhotoShortTitleEn || null,
+      communityPhotoPosition: l.communityPhotoPosition || 'center',
     }));
   },
-  ['db-lugares-v4'],
+  ['db-lugares-v5'],
   { revalidate: 3600, tags: ['lugares'] }
 );
 

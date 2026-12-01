@@ -64,6 +64,12 @@ export default async function AdminLayout({
               <span>🏪 Patrocinadores</span>
             </Link>
             <Link 
+              href={`/${lang}/admin/album-comunidad`}
+              className="px-3 py-1.5 rounded-lg text-sky-300 hover:text-sky-200 bg-sky-950/40 border border-sky-700/50 hover:bg-sky-900/60 transition-colors flex items-center gap-1"
+            >
+              <span>📸 Álbum Fotos</span>
+            </Link>
+            <Link 
               href={`/${lang}/admin/insights`}
               className="px-3 py-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 transition-colors hidden md:inline"
             >

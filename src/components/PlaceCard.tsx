@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useDictionary } from '../context/DictionaryContext';
 import { useProgress } from '../context/ProgressContext';
 import { Lugar } from '../data/mockData';
-import { MapPin, CheckCircle2, Navigation2, XCircle, Lock, BookOpen, Flag, PawPrint, X, Info, Eye, Navigation, Award, Compass, Store } from 'lucide-react';
+import { MapPin, CheckCircle2, Navigation2, XCircle, Lock, BookOpen, Flag, PawPrint, X, Info, Eye, Navigation, Award, Compass, Store, Camera, Upload } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -18,6 +18,7 @@ import { solvePuzzleAndAwardXP } from '../actions/gamification';
 import { useLugaresData } from '../context/LugaresContext';
 import { getProvincesForLugar } from '../utils/getLugares';
 import { getPlaceUnlockMode } from '../utils/modeHelper';
+import { getShortPlaceTitle } from '../utils/shortTitle';
 
 interface PlaceCardProps {
   lugar: Lugar;
@@ -26,6 +27,7 @@ interface PlaceCardProps {
   isDerivedState?: boolean;
   progressPercentage?: number;
   rotationClass?: string;
+  albumMode?: 'illustrations' | 'photos';
 }
 
 const getProvinceImage = (provinceId: string, progressPercentage: number) => {
@@ -41,7 +43,7 @@ const getProvinceImage = (provinceId: string, progressPercentage: number) => {
   return `/images/Postales_Provincias/Postales-provincias-${provinceId}.png`;
 };
 
-export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedState, progressPercentage, rotationClass = '' }: PlaceCardProps) {
+export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedState, progressPercentage, rotationClass = '', albumMode = 'illustrations' }: PlaceCardProps) {
   const dict = useDictionary();
   const { placeDetails, updatePlaceDetails, bucketList, toggleBucketList, unlockModes, handleCheckInWithMode, updateUnlockMode, handleRate, estampillas, hasReceivedBonusToday, hasRefundedTicketToday, userProfile } = (useProgress() as any);
 
@@ -141,12 +143,25 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
       .replace(/[^a-z0-9-]/g, '');
   };
 
-  // Determinar la imagen a mostrar basándose en la categoría y el progreso
+  // Determinar la imagen a mostrar basándose en la categoría, el modo de álbum y el progreso
   const isProv = lugar.categoria === 'PROVINCIA';
+  const lang = isEnglish ? 'en' : 'es';
+  const isPhotoAlbum = albumMode === 'photos' && !isProv;
+  const hasCommunityPhoto = Boolean(lugar.communityImageUrl);
+  const polaroidShortTitle = isEnglish
+    ? (lugar.communityPhotoShortTitleEn || getShortPlaceTitle(nameToUse, true))
+    : (lugar.communityPhotoShortTitle || getShortPlaceTitle(nameToUse, false));
+  const photoPositionClass =
+    lugar.communityPhotoPosition === 'top'
+      ? 'object-top'
+      : lugar.communityPhotoPosition === 'bottom'
+      ? 'object-bottom'
+      : 'object-center';
+
   const provSlug = isProv ? getProvinceSlug(lugar) : '';
   const displayImage = isProv && progressPercentage !== undefined
     ? getProvinceImage(provSlug, progressPercentage)
-    : lugar.imagenUrl;
+    : (isPhotoAlbum && hasCommunityPhoto ? lugar.communityImageUrl! : lugar.imagenUrl);
 
   const userPlayMode = userProfile?.playMode || (typeof window !== 'undefined' ? (()=>{ try { return JSON.parse(localStorage.getItem('userProfileData') || '{}').playMode; } catch(e){ return null; } })() : null);
   const resolvedMode = isCompleted && !isProv ? getPlaceUnlockMode(lugar, unlockModes, userPlayMode, dbLugares) : null;
@@ -244,6 +259,112 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
     </div>
   );
 
+  const polaroidHeaderBlock = isPhotoAlbum && hasCommunityPhoto ? (
+    <div className="pt-0.5 pb-1 sm:pb-1.5 px-1 text-center">
+      <p
+        className="text-[11px] sm:text-sm font-black tracking-tight text-stone-800 truncate leading-tight"
+        title={nameToUse}
+      >
+        {polaroidShortTitle}
+      </p>
+    </div>
+  ) : null;
+
+  const polaroidFooterBlock = (
+    <div className="pt-1.5 sm:pt-2 pb-0.5 px-0.5 sm:px-1 flex justify-between items-center w-full mt-0.5 overflow-hidden gap-1">
+      <div className="flex items-center gap-1 min-w-0">
+        <Camera size={11} className="text-emerald-600 shrink-0" />
+        <span
+          className="text-[9px] sm:text-[11px] font-extrabold text-stone-700 truncate tracking-tight"
+          title={`@${lugar.communityPhotoAuthor}`}
+        >
+          @{lugar.communityPhotoAuthor}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1 bg-stone-100 px-1.5 sm:px-2 py-0.5 rounded-full border border-stone-200 shadow-inner shrink-0 whitespace-nowrap">
+        <span className="text-[9.5px] sm:text-[11px] font-bold text-stone-600">
+          {communityRating === null ? '--' : communityRating.toFixed(1)}
+        </span>
+        <PawPrint size={9.5} className="text-emerald-500 fill-emerald-500 shrink-0" />
+      </div>
+    </div>
+  );
+
+  // Estado Vacío en Álbum de Comunidad (Espacio de postal sin pegar sobre el papel arrugado)
+  if (isPhotoAlbum && !hasCommunityPhoto) {
+    return (
+      <div
+        ref={cardRef}
+        id={`lugar-${lugar.id}`}
+        className={`bg-stone-900/[0.045] backdrop-blur-[0.5px] p-1.5 sm:p-2.5 pb-1 sm:pb-2 rounded-sm border-2 border-dashed border-stone-600/45 shadow-inner flex flex-col group transition-all duration-300 relative ${rotationClass} hover:rotate-0 hover:border-emerald-700/60 hover:bg-white/25`}
+      >
+        {/* Espaciador superior equivalente al encabezado Polaroid para alinear alturas */}
+        <div className="pt-0.5 pb-1 sm:pb-1.5 px-1 text-center">
+          <p className="text-[11px] sm:text-sm font-black tracking-tight text-transparent select-none leading-tight" aria-hidden="true">
+            &nbsp;
+          </p>
+        </div>
+
+        <div className="relative aspect-[3/4] w-full flex flex-col items-center justify-between p-2.5 sm:p-4 text-center overflow-hidden border border-dashed border-stone-500/35 rounded-[2px]">
+          {/* Esquinas decorativas tipo álbum de fotografías */}
+          <span className="pointer-events-none absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 border-stone-700/35" />
+          <span className="pointer-events-none absolute top-1.5 right-1.5 w-2.5 h-2.5 border-t-2 border-r-2 border-stone-700/35" />
+          <span className="pointer-events-none absolute bottom-1.5 left-1.5 w-2.5 h-2.5 border-b-2 border-l-2 border-stone-700/35" />
+          <span className="pointer-events-none absolute bottom-1.5 right-1.5 w-2.5 h-2.5 border-b-2 border-r-2 border-stone-700/35" />
+
+          {/* Indicador sutil superior si el usuario ya visitó el lugar */}
+          <div className="w-full flex items-center justify-end min-h-[18px]">
+            {isCompleted && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-700/15 border border-emerald-700/30 text-emerald-900 text-[8px] sm:text-[9px] font-black uppercase tracking-wider">
+                <CheckCircle2 size={9} className="shrink-0" />
+                <span>{dict?.communityPage?.visitedBadge || (isEnglish ? 'Visited' : 'Visitado')}</span>
+              </span>
+            )}
+          </div>
+
+          {/* Nombre del lugar replicando el álbum original */}
+          <div className="flex flex-col items-center justify-center my-auto px-1">
+            <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full border border-dashed border-stone-600/45 bg-white/35 flex items-center justify-center text-stone-600/80 mb-2 sm:mb-3 group-hover:scale-105 transition-transform">
+              <Camera className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+            <h3
+              className="text-stone-900 font-extrabold text-xs sm:text-base leading-snug line-clamp-3 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]"
+              title={nameToUse}
+            >
+              {nameToUse}
+            </h3>
+          </div>
+
+          {/* Invitación sutil para subir la fotografía al repositorio temporal */}
+          <Link
+            href={`/${lang}/community/subir-foto?lugarId=${lugar.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/80 hover:bg-white text-stone-800 hover:text-emerald-800 border border-stone-400/60 hover:border-emerald-500/70 shadow-xs text-[9px] sm:text-[11px] font-bold transition-all active:scale-95 max-w-full"
+          >
+            <Upload className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-700 shrink-0" />
+            <span className="truncate">
+              {dict?.communityPage?.submitPhoto || (isEnglish ? 'Submit my photo' : 'Enviar mi foto')}
+            </span>
+          </Link>
+        </div>
+
+        {/* Pie con misma altura para mantener la cuadrícula perfectamente alineada */}
+        <div className="pt-1.5 sm:pt-2 pb-0.5 px-0.5 sm:px-1 flex justify-between items-center w-full mt-0.5 overflow-hidden gap-1">
+          <span className="text-[7.5px] sm:text-[9px] font-extrabold uppercase tracking-widest text-stone-600/80 truncate">
+            {dict?.communityPage?.noPhotoYet || (isEnglish ? 'No photo yet' : 'Sin foto aún')}
+          </span>
+          <div className="flex items-center gap-1 bg-white/50 px-1.5 sm:px-2 py-0.5 rounded-full border border-stone-400/40 shrink-0 whitespace-nowrap">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-stone-600">
+              {communityRating === null ? '--' : communityRating.toFixed(1)}
+            </span>
+            <PawPrint size={9.5} className="text-emerald-600 fill-emerald-600 shrink-0" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (isCompleted) {
     return (
       <div 
@@ -277,7 +398,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
               e.stopPropagation();
               setIsComplementosOpen(true);
             }}
-            className="absolute top-2 left-2 z-30 flex items-center gap-1 px-2 py-0.5 sm:py-1 bg-stone-900/80 hover:bg-stone-900 text-white rounded-full shadow-md border border-white/20 backdrop-blur-md transition-all hover:scale-105 active:scale-95 group/comp cursor-pointer"
+            className={`absolute ${isPhotoAlbum && hasCommunityPhoto ? 'top-8 sm:top-10' : 'top-2'} left-2 z-30 flex items-center gap-1 px-2 py-0.5 sm:py-1 bg-stone-900/80 hover:bg-stone-900 text-white rounded-full shadow-md border border-white/20 backdrop-blur-md transition-all hover:scale-105 active:scale-95 group/comp cursor-pointer`}
             title={dict?.placeCard?.complementos || "Complementos"}
           >
             <Compass size={11} className="text-emerald-400 group-hover/comp:rotate-45 transition-transform duration-300" />
@@ -286,6 +407,8 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
             </span>
           </button>
         )}
+
+        {polaroidHeaderBlock}
 
         <div 
           className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100 border-2 border-stone-100 flex flex-col shrink-0"
@@ -296,7 +419,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
             alt={nameToUse}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover object-top text-transparent transition-transform duration-700 group-hover:scale-105" 
+            className={`object-cover ${isPhotoAlbum && hasCommunityPhoto ? photoPositionClass : 'object-top'} text-transparent transition-transform duration-700 group-hover:scale-105`} 
           />
 
           {/* Sello de Modo de Conquista en esquina inferior derecha */}
@@ -391,11 +514,21 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
                   <BookOpen size={16} />
                   {dict?.placeCard?.albumNotes || 'Mis Notas'}
                 </button>
+                {isPhotoAlbum && hasCommunityPhoto && (
+                  <Link
+                    href={`/${lang}/community/subir-foto?lugarId=${lugar.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 py-1.5 rounded-lg font-bold transition-all text-[11px] flex items-center justify-center gap-1.5"
+                  >
+                    <Camera size={13} />
+                    <span>{dict?.communityPage?.submitBetterPhoto || (isEnglish ? 'Suggest better photo' : 'Proponer nueva foto')}</span>
+                  </Link>
+                )}
               </div>
             </div>
           </div>
         </div>
-        {isProv ? provinceFooterBlock : communityRatingBlock}
+        {isProv ? provinceFooterBlock : (isPhotoAlbum && hasCommunityPhoto ? polaroidFooterBlock : communityRatingBlock)}
       {isPuzzleOpen && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[110] flex flex-col items-center justify-center p-3 sm:p-4 bg-stone-900/80 backdrop-blur-md" onClick={() => setIsPuzzleOpen(false)}>
           <div className="bg-white rounded-[2rem] shadow-2xl p-5 sm:p-6 w-full max-w-sm max-h-[95vh] overflow-y-auto relative flex flex-col" onClick={(e) => e.stopPropagation()}>
@@ -476,6 +609,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
   // Estado No Completado (Postal Pendiente)
   return (
     <div ref={cardRef} id={`lugar-${lugar.id}`} className={`bg-white p-1.5 sm:p-2.5 pb-1 sm:pb-2 rounded-sm shadow-lg border border-gray-100 flex flex-col group transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl relative ${rotationClass} hover:rotate-0 hover:scale-105 hover:z-10`}>
+      {polaroidHeaderBlock}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-stone-200 border-2 border-stone-100 flex flex-col shrink-0">
         
         {/* Dynamic Image with conditional grayscale */}
@@ -484,7 +618,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
           alt={nameToUse}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className={`object-cover object-top text-transparent transition-all duration-700 group-hover:scale-105 ${
+          className={`object-cover ${isPhotoAlbum && hasCommunityPhoto ? photoPositionClass : 'object-top'} text-transparent transition-all duration-700 group-hover:scale-105 ${
             isProv && progressPercentage !== undefined && progressPercentage >= 25
               ? 'grayscale-0 opacity-100 brightness-100' // Sin filtros para los bronces o superiores en estado "Por Coleccionar"
               : 'filter grayscale sepia-[0.2] brightness-50 opacity-70 group-hover:brightness-[0.6]' // Estado gris por defecto
@@ -589,7 +723,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
           )}
         </div>
       </div>
-      {isProv ? provinceFooterBlock : communityRatingBlock}
+      {isProv ? provinceFooterBlock : (isPhotoAlbum && hasCommunityPhoto ? polaroidFooterBlock : communityRatingBlock)}
       <UnlockModal 
         isOpen={isUnlockModalOpen} 
         onClose={() => setIsUnlockModalOpen(false)} 

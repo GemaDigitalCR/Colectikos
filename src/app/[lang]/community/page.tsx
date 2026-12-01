@@ -63,6 +63,28 @@ export default async function CommunityHubPage({ params }: { params: Promise<{ l
                     </div>
                 </Link>
 
+                {/* Álbum de Comunidad (Fotos Polaroid) Card */}
+                <Link href={`/${lang}/community/subir-foto`} className="group">
+                    <div className="bg-white rounded-2xl shadow-lg border-2 border-amber-200 p-8 h-full flex flex-col items-center justify-center text-center transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-amber-400 relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-br from-amber-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div className="bg-amber-100 text-amber-700 p-5 rounded-full mb-6 group-hover:scale-110 transition-transform shadow-inner relative z-10 flex items-center justify-center">
+                            <span className="text-4xl leading-none block">📸</span>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-900 text-amber-300 text-xs font-black mb-2 relative z-10">
+                            <span>✨</span>
+                            <span>{isEn ? "Polaroid Album" : "Álbum Polaroid"}</span>
+                        </div>
+                        <h2 className="text-2xl font-bold text-stone-900 mb-3 relative z-10">
+                            {isEn ? "Community Album" : "Álbum de Comunidad"}
+                        </h2>
+                        <p className="text-stone-600 relative z-10">
+                            {isEn
+                                ? "Submit your best photos of Costa Rica to be featured in Polaroid frames with your @username!"
+                                : "¡Envía tus mejores fotos de Costa Rica para publicarlas en formato Polaroid con tu @usuario!"}
+                        </p>
+                    </div>
+                </Link>
+
                 {/* Parejitikas Card */}
                 <Link href={`/${lang}/community/parejitikas`} className="group">
                     <div className="bg-white rounded-2xl shadow-lg border-2 border-teal-100 p-8 h-full flex flex-col items-center justify-center text-center transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:border-teal-300 relative overflow-hidden">

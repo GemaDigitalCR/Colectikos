@@ -50,25 +50,50 @@ model User {
 }
 
 model Lugar {
-  id               String          @id @default(uuid())
-  nombre           String          @unique
-  nombre_en        String?
-  categoria        CategoriaLugar
-  descripcion      String
-  descripcion_en   String?
-  ubicacion        String
-  imagenUrl        String?
-  createdAt        DateTime        @default(now())
-  authorName       String?
-  authorSocialLink String?
-  edition          String          @default("FOUNDER")
-  isVisible        Boolean         @default(true)
-  grupo_variante   String?
-  latitude         Float?
-  longitude        Float?
-  ratings          Rating[]
-  SponsorEnRuta    SponsorEnRuta[]
-  userProgress     UserProgress[]
+  id                         String                     @id @default(uuid())
+  nombre                     String                     @unique
+  nombre_en                  String?
+  categoria                  CategoriaLugar
+  descripcion                String
+  descripcion_en             String?
+  ubicacion                  String
+  imagenUrl                  String?
+  createdAt                  DateTime                   @default(now())
+  authorName                 String?
+  authorSocialLink           String?
+  edition                    String                     @default("FOUNDER")
+  isVisible                  Boolean                    @default(true)
+  grupo_variante             String?
+  latitude                   Float?
+  longitude                  Float?
+  communityImageUrl          String?
+  communityPhotoAuthor       String?
+  communityPhotoShortTitle   String?
+  communityPhotoShortTitleEn String?
+  communityPhotoPosition     String?                    @default("center")
+  ratings                    Rating[]
+  SponsorEnRuta              SponsorEnRuta[]
+  userProgress               UserProgress[]
+  photoSubmissions           CommunityPhotoSubmission[]
+}
+
+model CommunityPhotoSubmission {
+  id         String    @id @default(uuid())
+  lugarId    String
+  userId     String?
+  username   String
+  imageUrl   String
+  shortTitle String?
+  position   String?   @default("center")
+  note       String?
+  status     String    @default("PENDING")
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+  lugar      Lugar     @relation(fields: [lugarId], references: [id], onDelete: Cascade)
+
+  @@index([lugarId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model UserProgress {
@@ -204,4 +229,16 @@ model PushSubscription {
   user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model PageViewLog {
+  id        String   @id
+  path      String
+  userId    String?
+  referrer  String?
+  device    String?
+  createdAt DateTime @default(now())
+
+  @@index([path])
+  @@index([createdAt])
 }

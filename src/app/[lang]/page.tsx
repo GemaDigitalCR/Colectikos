@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
+import { Palette, Camera, Upload, Sparkles } from 'lucide-react';
 import Hero from '../../components/Hero';
 import UpcomingRideWidget from '../../components/UpcomingRideWidget';
 import TikoPlayaMissionWidget from '../../components/TikoPlayaMissionWidget';
@@ -18,8 +20,34 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [activeProvince, setActiveProvince] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'LOCKED'>('ALL');
+  const [albumMode, setAlbumMode] = useState<'illustrations' | 'photos'>('illustrations');
   const [isMessyView, setIsMessyView] = useState(false);
   const [showDailyLimitModal, setShowDailyLimitModal] = useState(false);
+
+  // Cargar preferencia de álbum (Ilustraciones vs Fotos) desde URL o localStorage
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlAlbum = params.get('album');
+      if (urlAlbum === 'photos' || urlAlbum === 'illustrations') {
+        setAlbumMode(urlAlbum);
+        localStorage.setItem('colectikos_album_mode', urlAlbum);
+        return;
+      }
+      const savedMode = localStorage.getItem('colectikos_album_mode');
+      if (savedMode === 'photos' || savedMode === 'illustrations') {
+        setAlbumMode(savedMode);
+      }
+    } catch {}
+  }, []);
+
+  const handleAlbumModeChange = (mode: 'illustrations' | 'photos') => {
+    setAlbumMode(mode);
+    try {
+      localStorage.setItem('colectikos_album_mode', mode);
+    } catch {}
+  };
   
   const galleryRef = useRef<HTMLElement>(null);
 
@@ -141,6 +169,8 @@ export default function Home() {
   const baseLugares = localizedLugares.filter(l => l.categoria !== 'PROVINCIA');
   const baseTotalCount = baseLugares.length;
   const baseCompletedCount = baseLugares.filter(l => completedPlaces.includes(l.id)).length;
+  const communityPhotosCount = baseLugares.filter(l => Boolean((l as any).communityImageUrl)).length;
+  const communityPhotosPercent = baseTotalCount > 0 ? Math.round((communityPhotosCount / baseTotalCount) * 100) : 0;
 
   return (
     <>
@@ -164,50 +194,174 @@ export default function Home() {
 
         <TikoPlayaMissionWidget />
 
-        <div id="seccion-logros" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 md:mt-4 mb-4 scroll-mt-32">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <h2 className="text-2xl md:text-3xl font-extrabold text-stone-900 tracking-tight">
-              {dict?.home?.yourStickers || 'Tus Postales'}
-            </h2>
+        <div id="seccion-logros" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 md:mt-4 mb-4 scroll-mt-32 space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-2xl md:text-3xl font-extrabold text-stone-900 tracking-tight">
+                {albumMode === 'photos'
+                  ? (dict?.communityPage?.title || (lang === 'en' ? 'Community Album' : 'Álbum de la Comunidad'))
+                  : (dict?.home?.yourStickers || 'Tus Postales')}
+              </h2>
 
-            {/* Selector de Estado: Todas vs Por Coleccionar */}
-            <div className="inline-flex self-start sm:self-auto p-1 bg-stone-200/80 backdrop-blur-sm rounded-2xl border border-stone-300/80 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setStatusFilter('ALL')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                  statusFilter === 'ALL'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                <span>{dict?.home?.filterAll || (lang === 'en' ? 'All' : 'Todas')}</span>
-                <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full font-extrabold transition-colors ${
-                  statusFilter === 'ALL' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-300/70 text-stone-600'
-                }`}>
-                  {totalInContext}
-                </span>
-              </button>
+              {/* Selector de Estado (Visible junto al título en móvil) */}
+              <div className="inline-flex md:hidden p-1 bg-stone-200/80 backdrop-blur-sm rounded-2xl border border-stone-300/80 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('ALL')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+                    statusFilter === 'ALL'
+                      ? 'bg-white text-emerald-800 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <span>{dict?.home?.filterAll || (lang === 'en' ? 'All' : 'Todas')}</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
+                    statusFilter === 'ALL' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-300/70 text-stone-600'
+                  }`}>
+                    {totalInContext}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('LOCKED')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+                    statusFilter === 'LOCKED'
+                      ? 'bg-white text-amber-800 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <span className="text-[10px]">🔒</span>
+                  <span>{dict?.home?.filterToCollect || (lang === 'en' ? 'To Collect' : 'Por Coleccionar')}</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
+                    statusFilter === 'LOCKED' ? 'bg-amber-100 text-amber-800' : 'bg-stone-300/70 text-stone-600'
+                  }`}>
+                    {lockedInContext}
+                  </span>
+                </button>
+              </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => setStatusFilter('LOCKED')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
-                  statusFilter === 'LOCKED'
-                    ? 'bg-white text-amber-800 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {/* SWITCH PRINCIPAL: Prefiero ilustraciones vs Prefiero fotos */}
+              <div
+                role="tablist"
+                aria-label={lang === 'en' ? 'Album visual style' : 'Estilo visual del álbum'}
+                className="grid grid-cols-2 sm:inline-flex p-1 bg-white/90 backdrop-blur-md rounded-2xl border-2 border-emerald-600/25 shadow-sm"
               >
-                <span className="text-xs">🔒</span>
-                <span>{dict?.home?.filterToCollect || (lang === 'en' ? 'To Collect' : 'Por Coleccionar')}</span>
-                <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full font-extrabold transition-colors ${
-                  statusFilter === 'LOCKED' ? 'bg-amber-100 text-amber-800' : 'bg-stone-300/70 text-stone-600'
-                }`}>
-                  {lockedInContext}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={albumMode === 'illustrations'}
+                  onClick={() => handleAlbumModeChange('illustrations')}
+                  className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
+                    albumMode === 'illustrations'
+                      ? 'bg-emerald-700 text-white shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/80'
+                  }`}
+                >
+                  <Palette size={15} className="shrink-0" />
+                  <span className="truncate">
+                    {dict?.communityPage?.preferIllustrations || (lang === 'en' ? 'I prefer illustrations' : 'Prefiero ilustraciones')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={albumMode === 'photos'}
+                  onClick={() => handleAlbumModeChange('photos')}
+                  className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
+                    albumMode === 'photos'
+                      ? 'bg-stone-900 text-amber-300 shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/80'
+                  }`}
+                >
+                  <Camera size={15} className="shrink-0" />
+                  <span className="truncate">
+                    {dict?.communityPage?.preferPhotos || (lang === 'en' ? 'I prefer photos' : 'Prefiero fotos')}
+                  </span>
+                </button>
+              </div>
+
+              {/* Selector de Estado: Todas vs Por Coleccionar (Desktop) */}
+              <div className="hidden md:inline-flex p-1 bg-stone-200/80 backdrop-blur-sm rounded-2xl border border-stone-300/80 shadow-2xs shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('ALL')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                    statusFilter === 'ALL'
+                      ? 'bg-white text-emerald-800 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <span>{dict?.home?.filterAll || (lang === 'en' ? 'All' : 'Todas')}</span>
+                  <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full font-extrabold transition-colors ${
+                    statusFilter === 'ALL' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-300/70 text-stone-600'
+                  }`}>
+                    {totalInContext}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('LOCKED')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                    statusFilter === 'LOCKED'
+                      ? 'bg-white text-amber-800 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <span className="text-xs">🔒</span>
+                  <span>{dict?.home?.filterToCollect || (lang === 'en' ? 'To Collect' : 'Por Coleccionar')}</span>
+                  <span className={`text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full font-extrabold transition-colors ${
+                    statusFilter === 'LOCKED' ? 'bg-amber-100 text-amber-800' : 'bg-stone-300/70 text-stone-600'
+                  }`}>
+                    {lockedInContext}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
+
+          {/* Barra informativa y progreso del Álbum de Comunidad */}
+          {albumMode === 'photos' && (
+            <div className="bg-white/85 backdrop-blur-md border border-stone-300/80 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-stone-900 text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
+                  <Camera size={20} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs sm:text-sm font-black text-stone-900">
+                      {dict?.communityPage?.subtitle1 || (lang === 'en' ? 'Turning the Artificial into Natural.' : 'Convirtiendo lo Artificial en Natural.')}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] sm:text-xs font-extrabold">
+                      <Sparkles size={11} />
+                      <span>
+                        {(dict?.communityPage?.photosCount || (lang === 'en' ? '{filled} of {total} photos' : '{filled} de {total} fotos'))
+                          .replace('{filled}', communityPhotosCount.toString())
+                          .replace('{total}', baseTotalCount.toString())}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 w-full max-w-md h-2 bg-stone-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-emerald-500 to-amber-500 rounded-full transition-all duration-700"
+                      style={{ width: `${Math.max(communityPhotosCount > 0 ? 4 : 0, communityPhotosPercent)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                href={`/${lang}/community/subir-foto`}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow-sm hover:shadow-md transition-all active:scale-95 shrink-0"
+              >
+                <Upload size={15} />
+                <span>{dict?.communityPage?.submitPhoto || (lang === 'en' ? 'Submit my photo' : 'Enviar mi foto')}</span>
+              </Link>
+            </div>
+          )}
         </div>
 
 
@@ -272,6 +426,7 @@ export default function Home() {
                     onCheckIn={handleCheckIn}
                     progressPercentage={isProv ? progress : undefined}
                     rotationClass={randomRotation}
+                    albumMode={albumMode}
                   />
                 </div>
               );

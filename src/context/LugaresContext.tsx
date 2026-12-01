@@ -15,6 +15,11 @@ export interface LugarContextType {
   ubicacion_en?: string | null;
   imagenUrl: string;
   grupo_variante?: string;
+  communityImageUrl?: string | null;
+  communityPhotoAuthor?: string | null;
+  communityPhotoShortTitle?: string | null;
+  communityPhotoShortTitleEn?: string | null;
+  communityPhotoPosition?: string | null;
 }
 
 const LugaresContext = createContext<{ lugares: LugarContextType[] }>({ lugares: [] });
