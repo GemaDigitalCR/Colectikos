@@ -68,6 +68,7 @@ model Lugar {
   longitude                  Float?
   communityImageUrl          String?
   communityPhotoAuthor       String?
+  communityPhotoInstagram    String?
   communityPhotoShortTitle   String?
   communityPhotoShortTitleEn String?
   communityPhotoPosition     String?                    @default("center")
@@ -78,18 +79,19 @@ model Lugar {
 }
 
 model CommunityPhotoSubmission {
-  id         String    @id @default(uuid())
-  lugarId    String
-  userId     String?
-  username   String
-  imageUrl   String
-  shortTitle String?
-  position   String?   @default("center")
-  note       String?
-  status     String    @default("PENDING")
-  createdAt  DateTime  @default(now())
-  reviewedAt DateTime?
-  lugar      Lugar     @relation(fields: [lugarId], references: [id], onDelete: Cascade)
+  id              String    @id @default(uuid())
+  lugarId         String
+  userId          String?
+  username        String
+  instagramHandle String?
+  imageUrl        String
+  shortTitle      String?
+  position        String?   @default("center")
+  note            String?
+  status          String    @default("PENDING")
+  createdAt       DateTime  @default(now())
+  reviewedAt      DateTime?
+  lugar           Lugar     @relation(fields: [lugarId], references: [id], onDelete: Cascade)
 
   @@index([lugarId])
   @@index([status])

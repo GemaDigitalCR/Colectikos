@@ -33,6 +33,27 @@ import {
 } from '../../../../actions/communityAlbum';
 import PolaroidPhotoCropper, { PolaroidPhotoCropperHandle } from '../../../../components/PolaroidPhotoCropper';
 
+function InstagramIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
 function SubirFotoComunidadContent() {
   const params = useParams();
   const searchParams = useSearchParams();
@@ -55,6 +76,7 @@ function SubirFotoComunidadContent() {
   const [selectedLugarId, setSelectedLugarId] = useState<string>(initialLugarId);
   const [placeSearch, setPlaceSearch] = useState<string>('');
   const [username, setUsername] = useState<string>('');
+  const [instagramHandle, setInstagramHandle] = useState<string>('');
   const [shortTitle, setShortTitle] = useState<string>('');
   const [note, setNote] = useState<string>('');
   const [consentChecked, setConsentChecked] = useState<boolean>(true);
@@ -223,6 +245,7 @@ function SubirFotoComunidadContent() {
       const saveRes = await createPhotoSubmission({
         lugarId: selectedLugarId,
         username: username.trim(),
+        instagramHandle: instagramHandle.trim() || undefined,
         imageUrl: uploadRes.url,
         shortTitle: shortTitle.trim() || undefined,
         position: 'center',
@@ -459,6 +482,38 @@ function SubirFotoComunidadContent() {
               </div>
             </div>
 
+            {/* 2b. Perfil de Instagram (Opcional) */}
+            <div>
+              <label className="flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-stone-600 mb-1.5">
+                <span className="inline-flex items-center gap-1.5">
+                  <InstagramIcon size={14} className="text-pink-600 shrink-0" />
+                  <span>{isEn ? 'Instagram Profile' : 'Perfil de Instagram'}</span>
+                </span>
+                <span className="text-[10px] font-bold normal-case tracking-normal px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200">
+                  {isEn ? 'Optional' : 'Opcional'}
+                </span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-500 font-bold text-sm">@</span>
+                <input
+                  type="text"
+                  value={instagramHandle}
+                  onChange={(e) => setInstagramHandle(e.target.value.replace(/^@+/, ''))}
+                  placeholder={isEn ? 'e.g. your_instagram' : 'Ej. tu_instagram'}
+                  maxLength={60}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="w-full pl-8 pr-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-bold text-stone-800 focus:bg-white focus:outline-none focus:border-pink-500"
+                />
+              </div>
+              <p className="text-[11px] text-stone-500 mt-1">
+                {isEn
+                  ? 'So we can tag you on Instagram if your photo is selected as a winner.'
+                  : 'Para poder etiquetarte en Instagram si tu fotografía resulta ganadora.'}
+              </p>
+            </div>
+
             {/* 3. Selector de archivo de fotografía */}
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wider text-stone-600 mb-1.5">
@@ -653,9 +708,15 @@ function SubirFotoComunidadContent() {
                       <p className="font-extrabold text-stone-900 text-xs sm:text-sm truncate">
                         {isEn && sub.lugarNombreEn ? sub.lugarNombreEn : sub.lugarNombre}
                       </p>
-                      <p className="text-[11px] text-stone-500 truncate mb-1.5">
+                      <p className="text-[11px] text-stone-500 truncate mb-1">
                         @{sub.username} · {new Date(sub.createdAt).toLocaleDateString(isEn ? 'en-US' : 'es-CR')}
                       </p>
+                      {sub.instagramHandle && (
+                        <p className="text-[10px] font-bold text-pink-700 truncate mb-1.5 flex items-center gap-1">
+                          <InstagramIcon size={10} className="shrink-0" />
+                          <span className="truncate">@{sub.instagramHandle}</span>
+                        </p>
+                      )}
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadge.cls}`}
                       >

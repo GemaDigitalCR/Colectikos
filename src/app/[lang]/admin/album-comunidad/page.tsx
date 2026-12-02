@@ -17,6 +17,7 @@ import {
   X,
   PawPrint,
   Replace,
+  ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -33,6 +34,27 @@ import {
 import { getShortPlaceTitle } from '../../../../utils/shortTitle';
 import PolaroidPhotoCropper, { PolaroidPhotoCropperHandle } from '../../../../components/PolaroidPhotoCropper';
 
+function InstagramIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
 export default function AdminCommunityAlbumPage() {
   const [loading, setLoading] = useState(true);
   const [lugares, setLugares] = useState<AdminLugarCommunityDTO[]>([]);
@@ -47,6 +69,7 @@ export default function AdminCommunityAlbumPage() {
   // Modal de Edición / Carga directa en catálogo
   const [editingLugar, setEditingLugar] = useState<AdminLugarCommunityDTO | null>(null);
   const [modalAuthor, setModalAuthor] = useState('');
+  const [modalInstagram, setModalInstagram] = useState('');
   const [modalShortEs, setModalShortEs] = useState('');
   const [modalShortEn, setModalShortEn] = useState('');
   const [modalPosition, setModalPosition] = useState<'top' | 'center' | 'bottom'>('center');
@@ -59,7 +82,7 @@ export default function AdminCommunityAlbumPage() {
 
   // Estado por envío en bandeja de revisión
   const [subEdits, setSubEdits] = useState<
-    Record<string, { author: string; shortEs: string; shortEn: string; position: 'top' | 'center' | 'bottom' }>
+    Record<string, { author: string; instagram: string; shortEs: string; shortEn: string; position: 'top' | 'center' | 'bottom' }>
   >({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -76,6 +99,7 @@ export default function AdminCommunityAlbumPage() {
         res.submissions.forEach((s) => {
           edits[s.id] = {
             author: s.username,
+            instagram: s.instagramHandle || '',
             shortEs: s.shortTitle || getShortPlaceTitle(s.lugarNombre, false),
             shortEn: getShortPlaceTitle(s.lugarNombreEn || s.lugarNombre, true),
             position: (s.position as 'top' | 'center' | 'bottom') || 'center',
@@ -120,6 +144,7 @@ export default function AdminCommunityAlbumPage() {
         return (
           s.lugarNombre.toLowerCase().includes(q) ||
           s.username.toLowerCase().includes(q) ||
+          (s.instagramHandle || '').toLowerCase().includes(q) ||
           (s.lugarUbicacion || '').toLowerCase().includes(q)
         );
       }
@@ -137,7 +162,8 @@ export default function AdminCommunityAlbumPage() {
         return (
           l.nombre.toLowerCase().includes(q) ||
           (l.ubicacion || '').toLowerCase().includes(q) ||
-          (l.communityPhotoAuthor || '').toLowerCase().includes(q)
+          (l.communityPhotoAuthor || '').toLowerCase().includes(q) ||
+          (l.communityPhotoInstagram || '').toLowerCase().includes(q)
         );
       }
       return true;
@@ -153,6 +179,7 @@ export default function AdminCommunityAlbumPage() {
     setModalLocalFile(null);
     setModalLocalPreview(null);
     setModalAuthor(lugar.communityPhotoAuthor || '');
+    setModalInstagram(lugar.communityPhotoInstagram || '');
     setModalShortEs(lugar.communityPhotoShortTitle || getShortPlaceTitle(lugar.nombre, false));
     setModalShortEn(lugar.communityPhotoShortTitleEn || getShortPlaceTitle(lugar.nombre_en || lugar.nombre, true));
     setModalPosition((lugar.communityPhotoPosition as 'top' | 'center' | 'bottom') || 'center');
@@ -214,6 +241,7 @@ export default function AdminCommunityAlbumPage() {
         lugarId: editingLugar.id,
         imageUrl: finalUrl,
         authorUsername: modalAuthor.trim(),
+        instagramHandle: modalInstagram.trim(),
         shortTitle: modalShortEs.trim(),
         shortTitleEn: modalShortEn.trim(),
         position: modalLocalFile ? 'center' : modalPosition,
@@ -258,6 +286,7 @@ export default function AdminCommunityAlbumPage() {
       const res = await approvePhotoSubmission({
         submissionId: sub.id,
         authorUsername: ed?.author || sub.username,
+        instagramHandle: ed ? ed.instagram : (sub.instagramHandle || ''),
         shortTitle: ed?.shortEs || sub.shortTitle || undefined,
         shortTitleEn: ed?.shortEn || undefined,
         position: ed?.position || sub.position || 'center',
@@ -455,6 +484,7 @@ export default function AdminCommunityAlbumPage() {
               {filteredSubmissions.map((sub) => {
                 const ed = subEdits[sub.id] || {
                   author: sub.username,
+                  instagram: sub.instagramHandle || '',
                   shortEs: sub.shortTitle || getShortPlaceTitle(sub.lugarNombre, false),
                   shortEn: getShortPlaceTitle(sub.lugarNombreEn || sub.lugarNombre, true),
                   position: (sub.position as 'top' | 'center' | 'bottom') || 'center',
@@ -519,6 +549,18 @@ export default function AdminCommunityAlbumPage() {
                           <p className="text-xs text-stone-500">
                             📍 {sub.lugarUbicacion} · Enviada el {new Date(sub.createdAt).toLocaleString('es-CR')}
                           </p>
+                          {ed.instagram.trim() && (
+                            <a
+                              href={`https://instagram.com/${ed.instagram.trim().replace(/^@+/, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-[11px] font-extrabold transition-colors"
+                            >
+                              <InstagramIcon size={12} />
+                              <span>@{ed.instagram.trim().replace(/^@+/, '')}</span>
+                              <ExternalLink size={10} className="opacity-70" />
+                            </a>
+                          )}
                         </div>
 
                         {sub.lugarCurrentCommunityPhoto && (
@@ -547,7 +589,7 @@ export default function AdminCommunityAlbumPage() {
                       )}
 
                       {/* Campos ajustables antes de aprobar */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
                           <label className="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">
                             Nombre corto (ES)
@@ -594,6 +636,24 @@ export default function AdminCommunityAlbumPage() {
                               }))
                             }
                             className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-bold text-stone-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="flex items-center gap-1 text-[10px] font-extrabold uppercase text-pink-700 mb-1">
+                            <InstagramIcon size={11} />
+                            <span>Instagram (opcional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={ed.instagram}
+                            onChange={(e) =>
+                              setSubEdits((prev) => ({
+                                ...prev,
+                                [sub.id]: { ...ed, instagram: e.target.value.replace(/^@+/, '') },
+                              }))
+                            }
+                            placeholder="@sin_instagram"
+                            className="w-full px-3 py-1.5 rounded-lg border border-pink-200 bg-pink-50/30 text-xs font-bold text-stone-800 focus:bg-white focus:outline-none focus:border-pink-400"
                           />
                         </div>
                       </div>
@@ -749,9 +809,21 @@ export default function AdminCommunityAlbumPage() {
                     </div>
 
                     {hasPhoto && (
-                      <p className="text-[10px] font-bold text-emerald-800 truncate mb-2 flex items-center gap-1">
-                        <Camera size={10} />@{lugar.communityPhotoAuthor}
-                      </p>
+                      <div className="mb-2 space-y-0.5">
+                        <p className="text-[10px] font-bold text-emerald-800 truncate flex items-center gap-1">
+                          <Camera size={10} className="shrink-0" />@{lugar.communityPhotoAuthor}
+                        </p>
+                        {lugar.communityPhotoInstagram && (
+                          <a
+                            href={`https://instagram.com/${lugar.communityPhotoInstagram}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10px] font-bold text-pink-700 hover:underline truncate flex items-center gap-1"
+                          >
+                            <InstagramIcon size={10} className="shrink-0" />@{lugar.communityPhotoInstagram}
+                          </a>
+                        )}
+                      </div>
                     )}
                   </div>
 
@@ -872,17 +944,48 @@ export default function AdminCommunityAlbumPage() {
                   )}
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase text-stone-500 mb-1">
-                    Usuario que facilitó la foto (@autor)
-                  </label>
-                  <input
-                    type="text"
-                    value={modalAuthor}
-                    onChange={(e) => setModalAuthor(e.target.value.replace(/^@+/, ''))}
-                    placeholder="Ej. Lorequi"
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-bold text-stone-800"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase text-stone-500 mb-1">
+                      Usuario que facilitó la foto (@autor)
+                    </label>
+                    <input
+                      type="text"
+                      value={modalAuthor}
+                      onChange={(e) => setModalAuthor(e.target.value.replace(/^@+/, ''))}
+                      placeholder="Ej. Lorequi"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-bold text-stone-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex items-center justify-between text-[11px] font-extrabold uppercase text-pink-700 mb-1">
+                      <span className="inline-flex items-center gap-1">
+                        <InstagramIcon size={12} />
+                        <span>Instagram (opcional)</span>
+                      </span>
+                      {modalInstagram.trim() && (
+                        <a
+                          href={`https://instagram.com/${modalInstagram.trim().replace(/^@+/, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] font-bold normal-case text-pink-600 hover:underline inline-flex items-center gap-0.5"
+                        >
+                          <span>Abrir</span>
+                          <ExternalLink size={10} />
+                        </a>
+                      )}
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-pink-500 font-bold text-sm">@</span>
+                      <input
+                        type="text"
+                        value={modalInstagram}
+                        onChange={(e) => setModalInstagram(e.target.value.replace(/^@+/, ''))}
+                        placeholder="Ej. usuario_ig"
+                        className="w-full pl-7 pr-3 py-2 rounded-xl border border-pink-200 bg-pink-50/30 text-sm font-bold text-stone-800 focus:bg-white focus:outline-none focus:border-pink-400"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">

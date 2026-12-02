@@ -19,6 +19,7 @@ export interface CommunityPhotoSubmissionDTO {
   lugarCurrentCommunityAuthor: string | null;
   userId: string | null;
   username: string;
+  instagramHandle: string | null;
   imageUrl: string;
   shortTitle: string | null;
   position: string;
@@ -37,10 +38,24 @@ export interface AdminLugarCommunityDTO {
   imagenUrl: string;
   communityImageUrl: string | null;
   communityPhotoAuthor: string | null;
+  communityPhotoInstagram: string | null;
   communityPhotoShortTitle: string | null;
   communityPhotoShortTitleEn: string | null;
   communityPhotoPosition: string;
   pendingSubmissionsCount: number;
+}
+
+function sanitizeInstagramHandle(raw?: string | null): string | null {
+  if (!raw) return null;
+  let cleaned = raw.trim();
+  if (!cleaned) return null;
+  // Si el usuario pegó la URL completa de Instagram, extraer el handle
+  cleaned = cleaned
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+    .split(/[/?#]/)[0]
+    .replace(/^@+/, '')
+    .trim();
+  return cleaned || null;
 }
 
 function invalidateLugares() {
@@ -157,6 +172,7 @@ export async function uploadOfficialCommunityPhoto(
 export async function createPhotoSubmission(input: {
   lugarId: string;
   username: string;
+  instagramHandle?: string;
   imageUrl: string;
   shortTitle?: string;
   position?: string;
@@ -169,6 +185,7 @@ export async function createPhotoSubmission(input: {
     }
 
     const cleanUsername = input.username.trim().replace(/^@+/, '');
+    const cleanInstagram = sanitizeInstagramHandle(input.instagramHandle);
     let userId: string | null = null;
     try {
       const { userId: clerkId } = await auth();
@@ -186,6 +203,7 @@ export async function createPhotoSubmission(input: {
         lugarId: input.lugarId,
         userId,
         username: cleanUsername,
+        instagramHandle: cleanInstagram,
         imageUrl: input.imageUrl,
         shortTitle: input.shortTitle?.trim() || getShortPlaceTitle(lugar.nombre, false),
         position: input.position || 'center',
@@ -258,6 +276,7 @@ export async function getMyPhotoSubmissions(
       lugarCurrentCommunityAuthor: r.lugar.communityPhotoAuthor,
       userId: r.userId,
       username: r.username,
+      instagramHandle: r.instagramHandle || null,
       imageUrl: r.imageUrl,
       shortTitle: r.shortTitle,
       position: r.position || 'center',
@@ -299,6 +318,7 @@ export async function getAdminCommunityAlbumData(): Promise<{
           imagenUrl: true,
           communityImageUrl: true,
           communityPhotoAuthor: true,
+          communityPhotoInstagram: true,
           communityPhotoShortTitle: true,
           communityPhotoShortTitleEn: true,
           communityPhotoPosition: true,
@@ -339,6 +359,7 @@ export async function getAdminCommunityAlbumData(): Promise<{
       imagenUrl: l.imagenUrl || '',
       communityImageUrl: l.communityImageUrl,
       communityPhotoAuthor: l.communityPhotoAuthor,
+      communityPhotoInstagram: l.communityPhotoInstagram || null,
       communityPhotoShortTitle: l.communityPhotoShortTitle,
       communityPhotoShortTitleEn: l.communityPhotoShortTitleEn,
       communityPhotoPosition: l.communityPhotoPosition || 'center',
@@ -356,6 +377,7 @@ export async function getAdminCommunityAlbumData(): Promise<{
       lugarCurrentCommunityAuthor: r.lugar.communityPhotoAuthor,
       userId: r.userId,
       username: r.username,
+      instagramHandle: r.instagramHandle || null,
       imageUrl: r.imageUrl,
       shortTitle: r.shortTitle,
       position: r.position || 'center',
@@ -386,6 +408,7 @@ export async function setLugarCommunityPhoto(input: {
   lugarId: string;
   imageUrl: string;
   authorUsername: string;
+  instagramHandle?: string;
   shortTitle?: string;
   shortTitleEn?: string;
   position?: string;
@@ -398,6 +421,7 @@ export async function setLugarCommunityPhoto(input: {
     if (!existing) return { success: false, error: 'Destino no encontrado.' };
 
     const cleanAuthor = input.authorUsername.trim().replace(/^@+/, '');
+    const cleanInstagram = sanitizeInstagramHandle(input.instagramHandle);
     if (!cleanAuthor || !input.imageUrl) {
       return { success: false, error: 'La imagen y el nombre de usuario son obligatorios.' };
     }
@@ -409,6 +433,7 @@ export async function setLugarCommunityPhoto(input: {
       data: {
         communityImageUrl: input.imageUrl,
         communityPhotoAuthor: cleanAuthor,
+        communityPhotoInstagram: cleanInstagram,
         communityPhotoShortTitle:
           input.shortTitle?.trim() || getShortPlaceTitle(existing.nombre, false),
         communityPhotoShortTitleEn:
@@ -454,6 +479,7 @@ export async function removeLugarCommunityPhoto(lugarId: string) {
       data: {
         communityImageUrl: null,
         communityPhotoAuthor: null,
+        communityPhotoInstagram: null,
         communityPhotoShortTitle: null,
         communityPhotoShortTitleEn: null,
         communityPhotoPosition: 'center',
@@ -483,6 +509,7 @@ export async function removeLugarCommunityPhoto(lugarId: string) {
 export async function approvePhotoSubmission(input: {
   submissionId: string;
   authorUsername?: string;
+  instagramHandle?: string;
   shortTitle?: string;
   shortTitleEn?: string;
   position?: string;
@@ -498,6 +525,9 @@ export async function approvePhotoSubmission(input: {
     if (!submission) return { success: false, error: 'Envío no encontrado.' };
 
     const finalAuthor = (input.authorUsername || submission.username).trim().replace(/^@+/, '');
+    const finalInstagram = sanitizeInstagramHandle(
+      input.instagramHandle !== undefined ? input.instagramHandle : submission.instagramHandle
+    );
     const finalShortEs =
       input.shortTitle?.trim() ||
       submission.shortTitle?.trim() ||
@@ -515,6 +545,7 @@ export async function approvePhotoSubmission(input: {
         data: {
           communityImageUrl: submission.imageUrl,
           communityPhotoAuthor: finalAuthor,
+          communityPhotoInstagram: finalInstagram,
           communityPhotoShortTitle: finalShortEs,
           communityPhotoShortTitleEn: finalShortEn,
           communityPhotoPosition: finalPos,
@@ -533,6 +564,7 @@ export async function approvePhotoSubmission(input: {
         data: {
           status: 'APPROVED',
           username: finalAuthor,
+          instagramHandle: finalInstagram,
           shortTitle: finalShortEs,
           position: finalPos,
           reviewedAt: new Date(),
