@@ -177,10 +177,13 @@ model Sponsor {
   fotoExtra2    String?
   sitioWeb      String?
   alcanceNacional Boolean       @default(false)
-  imagen1         String?
-  imagen2         String?
-  imagen3         String?
-  SponsorEnRuta   SponsorEnRuta[]
+  imagen1          String?
+  imagen2          String?
+  imagen3          String?
+  dailyAllyViews   Int             @default(0)
+  dailyAllyClicks  Int             @default(0)
+  lastFeaturedDate String?
+  SponsorEnRuta    SponsorEnRuta[]
 }
 
 model SponsorEnRuta {

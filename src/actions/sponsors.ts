@@ -4,6 +4,11 @@ import prisma from '../lib/prisma';
 import { put } from '@vercel/blob';
 import { revalidatePath } from 'next/cache';
 import { resolveLugarImageUrl } from '../utils/postcardImages';
+import {
+  getCostaRicaDayInfo,
+  getDailyAllyIndex,
+  sortSponsorsForRotation,
+} from '../utils/dailyAllyRotation';
 
 // Haversine formula to calculate distance between two coordinates in kilometers
 function getDistanceFromLatLonInKm(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -403,5 +408,125 @@ export async function deleteSponsor(id: string): Promise<{ success: boolean; err
   } catch (error: any) {
     console.error('Error eliminando patrocinador:', error);
     return { success: false, error: error?.message || 'Error eliminando patrocinador' };
+  }
+}
+
+export interface DailyAllyPayload {
+  dateKey: string;
+  rotationPosition: number; // 1-indexed (ej. 1 de 10)
+  totalSponsors: number;
+  sponsor: {
+    id: string;
+    nombre: string;
+    provincia: string;
+    categoria: string;
+    direccion: string;
+    telefono: string | null;
+    email: string | null;
+    sitioWeb: string | null;
+    descripcion: string;
+    descripcion_en: string | null;
+    imagenUrl: string;
+    imagen1: string | null;
+    alcanceNacional: boolean;
+  };
+}
+
+/**
+ * Obtiene "El Aliado del Día" mediante rotación diaria justa y secuencial (hora de Costa Rica UTC-6).
+ * Si hay N patrocinadores, el negocio #1 sale el día 1, el #2 el día 2, ..., y el #1 regresa el día N+1.
+ */
+export async function getDailyAlly(): Promise<DailyAllyPayload | null> {
+  try {
+    const sponsors = await prisma.sponsor.findMany({
+      select: {
+        id: true,
+        nombre: true,
+        provincia: true,
+        categoria: true,
+        direccion: true,
+        telefono: true,
+        email: true,
+        sitioWeb: true,
+        descripcion: true,
+        imagenUrl: true,
+        imagen1: true,
+        alcanceNacional: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+
+    if (!sponsors || sponsors.length === 0) return null;
+
+    const sorted = sortSponsorsForRotation(sponsors);
+    const { dateKey, epochDay } = getCostaRicaDayInfo();
+    const todayIndex = getDailyAllyIndex(sorted.length, epochDay);
+    const selected = sorted[todayIndex];
+
+    if (!selected) return null;
+
+    return {
+      dateKey,
+      rotationPosition: todayIndex + 1,
+      totalSponsors: sorted.length,
+      sponsor: {
+        id: selected.id,
+        nombre: selected.nombre,
+        provincia: selected.provincia,
+        categoria: selected.categoria,
+        direccion: selected.direccion,
+        telefono: selected.telefono,
+        email: selected.email,
+        sitioWeb: selected.sitioWeb,
+        descripcion: selected.descripcion,
+        descripcion_en: null,
+        imagenUrl: selected.imagenUrl,
+        imagen1: selected.imagen1,
+        alcanceNacional: selected.alcanceNacional,
+      },
+    };
+  } catch (error) {
+    console.error('Error obteniendo El Aliado del Día:', error);
+    return null;
+  }
+}
+
+/**
+ * Registra una impresión (vista) de "El Aliado del Día" de forma atómica y segura.
+ */
+export async function trackDailyAllyView(sponsorId: string, dateKey: string): Promise<{ success: boolean }> {
+  try {
+    if (!sponsorId) return { success: false };
+    await prisma.sponsor.update({
+      where: { id: sponsorId },
+      data: {
+        dailyAllyViews: { increment: 1 },
+        lastFeaturedDate: dateKey || undefined,
+      },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error('Error registrando vista de Aliado del Día:', error);
+    return { success: false };
+  }
+}
+
+/**
+ * Registra un clic / interacción desde el pop-up de "El Aliado del Día".
+ */
+export async function trackDailyAllyClick(sponsorId: string): Promise<{ success: boolean }> {
+  try {
+    if (!sponsorId) return { success: false };
+    await prisma.sponsor.update({
+      where: { id: sponsorId },
+      data: {
+        dailyAllyClicks: { increment: 1 },
+      },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error('Error registrando clic de Aliado del Día:', error);
+    return { success: false };
   }
 }

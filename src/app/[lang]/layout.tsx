@@ -70,6 +70,7 @@ import { getDictionary } from "../../dictionaries/getDictionary";
 import WelcomeModal from "../../components/WelcomeModal";
 import PassportRaffleModal from "../../components/PassportRaffleModal";
 import SocialFollowModal from "../../components/SocialFollowModal";
+import DailyAllyModal from "../../components/DailyAllyModal";
 import ProfileReminderToast from "../../components/ProfileReminderToast";
 import CommunityLikesToast from "../../components/CommunityLikesToast";
 import { getDbLugares } from "../../actions/lugares";
@@ -170,6 +171,7 @@ export default async function RootLayout({
               <WelcomeModal />
               <PassportRaffleModal />
               <SocialFollowModal />
+              <DailyAllyModal />
               <ProfileReminderToast />
               <CommunityLikesToast />
               {children}
