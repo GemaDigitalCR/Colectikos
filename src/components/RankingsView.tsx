@@ -69,18 +69,26 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
         } else if (activeTab === 'racha') {
           const res = await getStreakRanking(
             currentUserId,
-            provincia === 'Todas' ? undefined : provincia
+            provincia === 'Todas' ? undefined : provincia,
+            timeframe
           );
           setTop10(res.top10);
           setCurrentUserRank(res.currentUserRank);
+          if (res.periodName) {
+            setMonthLabel(res.periodName);
+          }
         } else {
           const res = await getPostalesRanking(
             currentUserId, 
             provincia === 'Todas' ? undefined : provincia, 
-            categoria === 'Todas' ? undefined : categoria
+            categoria === 'Todas' ? undefined : categoria,
+            timeframe
           );
           setTop10(res.top10);
           setCurrentUserRank(res.currentUserRank);
+          if (res.periodName) {
+            setMonthLabel(res.periodName);
+          }
         }
       } catch (error) {
         console.error("Error fetching ranking:", error);
@@ -178,45 +186,45 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
           </button>
         </div>
 
-        {/* CONTROLES / FILTROS DE XP */}
-        {activeTab === 'xp' && (
-          <div className="pt-4 pb-2 space-y-3">
-            {/* Toggle Temporal: Este Mes (Temporada) vs Histórico Global */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3">
-              <div>
-                <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">
-                  {isEn ? "Timeframe" : "Temporada"}
-                </label>
-                <div className="inline-flex p-1 bg-stone-100 rounded-2xl border border-stone-200/80 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setTimeframe('month')}
-                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                      timeframe === 'month'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    <Calendar size={14} />
-                    <span>{isEn ? monthLabel.en : monthLabel.es}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTimeframe('all')}
-                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                      timeframe === 'all'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    <Trophy size={14} />
-                    <span>{isEn ? "All-Time" : "Histórico Global"}</span>
-                  </button>
-                </div>
+        {/* CONTROLES / FILTROS UNIFICADOS (Temporada Mes/Histórico + Filtros por pestaña) */}
+        <div className="pt-4 pb-2 space-y-3">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3">
+            {/* Toggle Temporal compartido para XP, Postales y Racha */}
+            <div className="shrink-0">
+              <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">
+                {isEn ? "Timeframe" : "Temporada"}
+              </label>
+              <div className="inline-flex w-full sm:w-auto p-1 bg-stone-100 rounded-2xl border border-stone-200/80">
+                <button
+                  type="button"
+                  onClick={() => setTimeframe('month')}
+                  className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                    timeframe === 'month'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <Calendar size={14} className="shrink-0" />
+                  <span className="truncate">{isEn ? monthLabel.en : monthLabel.es}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTimeframe('all')}
+                  className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                    timeframe === 'all'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <Trophy size={14} className="shrink-0" />
+                  <span className="truncate">{isEn ? "All-Time" : "Histórico Global"}</span>
+                </button>
               </div>
+            </div>
 
-              {/* Selector de Provincia de Residencia */}
-              <div className="flex-1 sm:max-w-xs">
+            {/* Filtros específicos para XP y Racha (Provincia de residencia) */}
+            {(activeTab === 'xp' || activeTab === 'racha') && (
+              <div className="flex-1 lg:max-w-xs">
                 <label className="text-[11px] font-bold text-stone-600 uppercase tracking-wider mb-1 flex items-center gap-1">
                   <span>👑</span>
                   <span>{isEn ? "Province of Residence (Be the legend!)" : "Provincia de residencia (¡Sé la leyenda!)"}</span>
@@ -236,94 +244,82 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
                   <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Aviso informativo de temporada */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-stone-500 pt-1 gap-1">
-              <span>
-                {timeframe === 'month'
+            {/* Filtros específicos para Postales (Ubicación + Categoría) */}
+            {activeTab === 'postales' && (
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">
+                    {isEn ? "Postcard Location" : "Ubicación de Postal"}
+                  </label>
+                  <div className="relative">
+                    <select 
+                      value={provincia} 
+                      onChange={(e) => setProvincia(e.target.value)}
+                      className="w-full appearance-none bg-stone-50 border border-stone-200 text-stone-700 py-2 px-3.5 pr-8 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
+                    >
+                      {PROVINCIAS.map(p => (
+                        <option key={p} value={p}>
+                          {p === 'Todas' ? (isEn ? '🇨🇷 All Provinces' : '🇨🇷 Todas las Provincias') : `📍 ${p}`}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">
+                    {isEn ? "Category" : "Categoría"}
+                  </label>
+                  <div className="relative">
+                    <select 
+                      value={categoria} 
+                      onChange={(e) => setCategoria(e.target.value)}
+                      className="w-full appearance-none bg-stone-50 border border-stone-200 text-stone-700 py-2 px-3.5 pr-8 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
+                    >
+                      {Object.entries(CATEGORIAS).map(([key, val]) => (
+                        <option key={key} value={key}>
+                          {isEn ? CATEGORIAS_EN[key] || val : val}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Aviso informativo de temporada por tipo de ranking */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-stone-500 pt-1 gap-1">
+            <span>
+              {activeTab === 'xp' && (
+                timeframe === 'month'
                   ? (isEn ? `⚡ Showing points earned in ${monthLabel.en}. Resets on the 1st of each month.` : `⚡ Mostrando puntos sumados en ${monthLabel.es}. Se reinicia el día 1 de cada mes.`)
-                  : (isEn ? "🏆 Hall of Fame: Total cumulative XP since inception." : "🏆 Salón de la Fama: Total histórico acumulado de todos los tiempos.")}
-              </span>
-              {provincia !== 'Todas' && (
-                <span className="font-semibold text-emerald-700">
-                  📍 {isEn ? `Filtered by residents of ${provincia}` : `Mostrando solo exploradores de ${provincia}`}
-                </span>
+                  : (isEn ? "🏆 Hall of Fame: Total cumulative XP since inception." : "🏆 Salón de la Fama: Total histórico acumulado de todos los tiempos.")
               )}
-            </div>
+              {activeTab === 'postales' && (
+                timeframe === 'month'
+                  ? (isEn ? `🗺️ Showing postcards unlocked in ${monthLabel.en}. Resets on the 1st of each month.` : `🗺️ Mostrando postales desbloqueadas en ${monthLabel.es}. Se reinicia el día 1 de cada mes.`)
+                  : (isEn ? "🏆 Hall of Fame: Total postcards collected of all time." : "🏆 Salón de la Fama: Total histórico de postales coleccionadas.")
+              )}
+              {activeTab === 'racha' && (
+                timeframe === 'month'
+                  ? (isEn ? `🔥 Longest consecutive daily streak achieved in ${monthLabel.en}. Resets on the 1st of each month.` : `🔥 Mejor racha de días consecutivos lograda en ${monthLabel.es}. Se reinicia el día 1 de cada mes.`)
+                  : (isEn ? "🏆 Hall of Fame: Longest streak record of all time." : "🏆 Salón de la Fama: Récord histórico de racha más larga de todos los tiempos.")
+              )}
+            </span>
+            {provincia !== 'Todas' && (
+              <span className="font-semibold text-emerald-700">
+                📍 {activeTab === 'postales'
+                  ? (isEn ? `Postcards in ${provincia}` : `Postales de ${provincia}`)
+                  : (isEn ? `Filtered by residents of ${provincia}` : `Mostrando solo exploradores de ${provincia}`)}
+              </span>
+            )}
           </div>
-        )}
-
-        {/* CONTROLES / FILTROS DE RACHA */}
-        {activeTab === 'racha' && (
-          <div className="pt-4 pb-2 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3">
-            <div className="flex-1 sm:max-w-xs">
-              <label className="text-[11px] font-bold text-stone-600 uppercase tracking-wider mb-1 flex items-center gap-1">
-                <span>👑</span>
-                <span>{isEn ? "Province of Residence (Be the legend!)" : "Provincia de residencia (¡Sé la leyenda!)"}</span>
-              </label>
-              <div className="relative">
-                <select 
-                  value={provincia} 
-                  onChange={(e) => setProvincia(e.target.value)}
-                  className="w-full appearance-none bg-stone-50 border border-stone-200 text-stone-700 py-2 px-3.5 pr-8 rounded-xl text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
-                >
-                  {PROVINCIAS.map(p => (
-                    <option key={p} value={p}>
-                      {p === 'Todas' ? (isEn ? '🇨🇷 All Costa Rica' : '🇨🇷 Todo Costa Rica') : `📍 ${p}`}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* CONTROLES / FILTROS DE POSTALES */}
-        {activeTab === 'postales' && (
-          <div className="flex flex-col md:flex-row gap-3 py-3">
-            <div className="flex-1">
-              <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">
-                {isEn ? "Postcard Location" : "Ubicación de Postal"}
-              </label>
-              <div className="relative">
-                <select 
-                  value={provincia} 
-                  onChange={(e) => setProvincia(e.target.value)}
-                  className="w-full appearance-none bg-stone-50 border border-stone-200 text-stone-700 py-2 px-3.5 pr-8 rounded-xl font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
-                >
-                  {PROVINCIAS.map(p => (
-                    <option key={p} value={p}>
-                      {p === 'Todas' ? (isEn ? 'All Provinces' : 'Todas las Provincias') : p}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
-              </div>
-            </div>
-            
-            <div className="flex-1">
-              <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">
-                {isEn ? "Category" : "Categoría"}
-              </label>
-              <div className="relative">
-                <select 
-                  value={categoria} 
-                  onChange={(e) => setCategoria(e.target.value)}
-                  className="w-full appearance-none bg-stone-50 border border-stone-200 text-stone-700 py-2 px-3.5 pr-8 rounded-xl font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
-                >
-                  {Object.entries(CATEGORIAS).map(([key, val]) => (
-                    <option key={key} value={key}>
-                      {isEn ? CATEGORIAS_EN[key] || val : val}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Main Content */}
@@ -501,11 +497,17 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
                     <span className="text-amber-600 font-bold">👑 {isEn ? "Leading this board!" : "¡Liderando este ranking!"}</span>
                   ) : pointsToAhead ? (
                     <span className="text-emerald-700 font-bold">
-                      ⚡ {isEn ? `${pointsToAhead} pts to rank #${currentUserRank.rank! - 1}` : `A ${pointsToAhead} pts del puesto #${currentUserRank.rank! - 1}`}
+                      ⚡ {isEn
+                        ? `${pointsToAhead} ${activeTab === 'xp' ? 'pts' : activeTab === 'postales' ? (pointsToAhead === 1 ? 'postcard' : 'postcards') : (pointsToAhead === 1 ? 'day' : 'days')} to rank #${currentUserRank.rank! - 1}`
+                        : `A ${pointsToAhead} ${activeTab === 'xp' ? 'pts' : activeTab === 'postales' ? (pointsToAhead === 1 ? 'postal' : 'postales') : (pointsToAhead === 1 ? 'día' : 'días')} del puesto #${currentUserRank.rank! - 1}`}
                     </span>
                   ) : currentUserRank.rank === 0 ? (
                     <span className="text-stone-400">
-                      {isEn ? "No points recorded under this filter yet" : "Sin puntos en este filtro aún"}
+                      {activeTab === 'xp'
+                        ? (isEn ? "No points recorded under this filter yet" : "Sin puntos en este filtro aún")
+                        : activeTab === 'postales'
+                        ? (isEn ? "No postcards recorded under this filter yet" : "Sin postales en este filtro aún")
+                        : (isEn ? "No streak recorded under this filter yet" : "Sin racha registrada en este filtro aún")}
                     </span>
                   ) : (
                     <span>{isEn ? "Keep exploring to climb ranks!" : "¡Sigue sumando para subir puestos!"}</span>
