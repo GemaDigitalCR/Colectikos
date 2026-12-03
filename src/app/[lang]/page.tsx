@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Palette, Camera, Upload, Sparkles } from 'lucide-react';
 import Hero from '../../components/Hero';
 import UpcomingRideWidget from '../../components/UpcomingRideWidget';
-import TikoPlayaMissionWidget from '../../components/TikoPlayaMissionWidget';
+import CommunityAlbumPromoBanner from '../../components/CommunityAlbumPromoBanner';
 import CategoryFilter from '../../components/CategoryFilter';
 import ProvinceFilter from '../../components/ProvinceFilter';
 import PlaceCard from '../../components/PlaceCard';
@@ -192,7 +192,16 @@ export default function Home() {
 
         <UpcomingRideWidget />
 
-        <TikoPlayaMissionWidget />
+        <CommunityAlbumPromoBanner
+          filledCount={communityPhotosCount}
+          totalCount={baseTotalCount}
+          albumMode={albumMode}
+          onSwitchToPhotos={() => {
+            handleAlbumModeChange('photos');
+            const el = document.getElementById('seccion-logros');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
 
         <div id="seccion-logros" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 md:mt-4 mb-4 scroll-mt-32 space-y-3">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
