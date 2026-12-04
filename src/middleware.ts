@@ -42,6 +42,8 @@ const isPublicRoute = createRouteMatcher([
   '/:lang/destinos/complementos(.*)',
   '/nuestra-app(.*)',
   '/:lang/nuestra-app(.*)',
+  '/2026(.*)',
+  '/:lang/2026(.*)',
   '/api/(.*)'
 ]);
 

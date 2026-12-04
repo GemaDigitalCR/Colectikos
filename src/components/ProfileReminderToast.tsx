@@ -23,8 +23,8 @@ export default function ProfileReminderToast() {
     if (typeof window === 'undefined') return;
     if (!clerkLoaded || !user) return;
 
-    // Si ya está en la página de perfil, no tiene sentido mostrar el recordatorio
-    if (pathname && pathname.includes('/profile')) {
+    // Si ya está en la página de perfil o en la experiencia viral /2026, no mostrar el recordatorio
+    if (pathname && (pathname.includes('/profile') || pathname.includes('/2026'))) {
       setIsVisible(false);
       return;
     }

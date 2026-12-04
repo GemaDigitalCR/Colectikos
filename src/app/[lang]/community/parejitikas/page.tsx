@@ -900,12 +900,13 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                       {/* Imagen de la postal */}
                       <div className="relative w-full h-full rounded-lg sm:rounded-xl overflow-hidden bg-stone-100">
                         {card.imagenUrl ? (
-                          <img
+                          <Image
                             src={card.imagenUrl}
                             alt={isEn ? card.nombre_en : card.nombre}
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            loading="eager"
-                            decoding="async"
+                            fill
+                            priority
+                            sizes="(max-width: 640px) 28vw, 180px"
+                            className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-emerald-100 text-emerald-700 font-bold text-xs">

@@ -948,7 +948,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   return (
     <ProgressContext.Provider value={{ completedPlaces, placeDetails, unlockModes, bucketList, handleCheckIn, handleCheckInWithMode, updateUnlockMode, updatePlaceDetails, toggleBucketList, communityRatings, userRatings, xp, level, currentStreak, estampillas, hasReceivedBonusToday, hasRefundedTicketToday, handleRate, userProfile, showTour, setShowTour, updateLocalXp, refreshGamification }}>
       {children}
-      {showOnboarding && <OnboardingModal onCompleted={() => setShowOnboarding(false)} />}
+      {showOnboarding && !pathname?.includes('/2026') && <OnboardingModal onCompleted={() => setShowOnboarding(false)} />}
       <LevelUpModal 
         isOpen={showLevelUp} 
         onClose={() => {

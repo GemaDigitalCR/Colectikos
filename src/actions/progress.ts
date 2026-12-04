@@ -669,3 +669,129 @@ export async function getUserReviewStats(
     return { success: false, error: error?.message || 'Error al obtener estadísticas comunitarias' };
   }
 }
+
+export interface SyncWrapped2026Result {
+  success: boolean;
+  savedCount: number;
+  alreadySavedCount: number;
+  validLugarIds: string[];
+  error?: string;
+}
+
+/**
+ * Sincroniza de forma segura e idempotente las postales seleccionadas en "Tu Resumen Viajero 2026"
+ * hacia el Pasaporte del usuario autenticado (sin duplicar registros en UserProgress).
+ */
+export async function syncWrapped2026Postcards(
+  lugarIds: string[],
+  localUsername?: string,
+  fallbackClerkId?: string
+): Promise<SyncWrapped2026Result> {
+  try {
+    const uniqueInputIds = Array.from(
+      new Set(
+        (lugarIds || [])
+          .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+          .map((id) => id.trim())
+      )
+    );
+
+    if (uniqueInputIds.length === 0) {
+      return { success: true, savedCount: 0, alreadySavedCount: 0, validLugarIds: [] };
+    }
+
+    const user = await ensureDbUser(localUsername, fallbackClerkId);
+    if (!user) {
+      return {
+        success: false,
+        savedCount: 0,
+        alreadySavedCount: 0,
+        validLugarIds: [],
+        error: 'Usuario no autenticado',
+      };
+    }
+
+    // Validar que los IDs correspondan a destinos reales (no provincias)
+    const validLugares = await prisma.lugar.findMany({
+      where: {
+        id: { in: uniqueInputIds },
+        categoria: { not: 'PROVINCIA' },
+      },
+      select: { id: true },
+    });
+
+    const validIds = validLugares.map((l) => l.id);
+    if (validIds.length === 0) {
+      return { success: true, savedCount: 0, alreadySavedCount: 0, validLugarIds: [] };
+    }
+
+    // Consultar cuáles ya existían para no duplicar ni sobrescribir notas/fechas
+    const existingRows = await prisma.userProgress.findMany({
+      where: {
+        userId: user.id,
+        lugarId: { in: validIds },
+      },
+      select: { id: true, lugarId: true, completado: true },
+    });
+
+    const existingMap = new Map<string, { id: string; completado: boolean }>();
+    existingRows.forEach((row) => {
+      existingMap.set(row.lugarId, { id: row.id, completado: row.completado });
+    });
+
+    const idsToInsert = validIds.filter((id) => !existingMap.has(id));
+    const idsToReactivate = validIds.filter((id) => {
+      const existing = existingMap.get(id);
+      return existing !== undefined && !existing.completado;
+    });
+
+    const now = new Date();
+    let newlySaved = 0;
+
+    if (idsToInsert.length > 0) {
+      const created = await prisma.userProgress.createMany({
+        data: idsToInsert.map((lugarId) => ({
+          userId: user.id,
+          lugarId,
+          completado: true,
+          fechaCompletado: now,
+          modo: 'Curioso',
+        })),
+        skipDuplicates: true,
+      });
+      newlySaved += created.count;
+    }
+
+    if (idsToReactivate.length > 0) {
+      const updated = await prisma.userProgress.updateMany({
+        where: {
+          userId: user.id,
+          lugarId: { in: idsToReactivate },
+          completado: false,
+        },
+        data: {
+          completado: true,
+          fechaCompletado: now,
+        },
+      });
+      newlySaved += updated.count;
+    }
+
+    return {
+      success: true,
+      savedCount: newlySaved,
+      alreadySavedCount: validIds.length - newlySaved,
+      validLugarIds: validIds,
+    };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Error sincronizando postales 2026';
+    console.error('Error in syncWrapped2026Postcards:', error);
+    return {
+      success: false,
+      savedCount: 0,
+      alreadySavedCount: 0,
+      validLugarIds: [],
+      error: message,
+    };
+  }
+}

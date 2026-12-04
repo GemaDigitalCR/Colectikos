@@ -19,7 +19,8 @@ export default function SocialFollowModal() {
       pathname?.includes('/community/sopitika') ||
       pathname?.includes('/community/parejitikas') ||
       pathname?.includes('/community/preguntikas') ||
-      pathname?.includes('/community/playa')
+      pathname?.includes('/community/playa') ||
+      pathname?.includes('/2026')
     ) {
       setIsOpen(false);
       return;

@@ -13,7 +13,12 @@ export default function AuthBox() {
   const searchParams = useSearchParams();
 
   const currentLang = pathname.split('/')[1] === 'en' ? 'en' : 'es';
-  const redirectTarget = currentLang === 'en' ? '/en' : '/';
+  const rawRedirect = searchParams.get('redirect_url');
+  const safeRedirectUrl =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : null;
+  const redirectTarget = safeRedirectUrl || (currentLang === 'en' ? '/en' : '/');
 
   const mode = searchParams.get('mode');
   const [isSignUp, setIsSignUp] = useState(mode === 'signup' || mode === 'sign-up');
@@ -96,8 +101,10 @@ export default function AuthBox() {
     }
   };
 
-  const loginUrl = currentLang === 'en' ? '/en/login' : '/login';
-  const signUpUrl = `${loginUrl}?mode=signup`;
+  const baseLoginUrl = currentLang === 'en' ? '/en/login' : '/login';
+  const redirectQuery = safeRedirectUrl ? `redirect_url=${encodeURIComponent(safeRedirectUrl)}` : '';
+  const loginUrl = redirectQuery ? `${baseLoginUrl}?${redirectQuery}` : baseLoginUrl;
+  const signUpUrl = redirectQuery ? `${baseLoginUrl}?mode=signup&${redirectQuery}` : `${baseLoginUrl}?mode=signup`;
 
   return (
     <div className="w-full max-w-md flex flex-col items-center">

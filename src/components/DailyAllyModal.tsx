@@ -21,6 +21,7 @@ const EXCLUDED_PATH_FRAGMENTS = [
   '/admin',
   '/login',
   '/sign-up',
+  '/2026',
   '/community/playa',
   '/community/crucetiko',
   '/community/crucetikas',
