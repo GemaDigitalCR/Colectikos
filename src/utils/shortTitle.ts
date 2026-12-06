@@ -15,6 +15,7 @@ export function getShortPlaceTitle(name: string, isEnglish = false): string {
       .replace(/\s+Waterfall$/i, '')
       .replace(/\s+Lagoon$/i, '')
       .replace(/\s+Wildlife Refuge$/i, '')
+      .replace(/\s+Botanical Garden$/i, '')
       .replace(/^Mount\s+/i, '')
       .replace(/^Playas\s+del\s+/i, 'El ')
       .replace(/^Playa\s+/i, '');
@@ -30,6 +31,7 @@ export function getShortPlaceTitle(name: string, isEnglish = false): string {
       .replace(/^Laguna\s+/i, '')
       .replace(/^Reserva de Vida Silvestre\s+/i, '')
       .replace(/^Reserva Biol[oó]gica\s+/i, '')
+      .replace(/^Jard[ií]n\s+Bot[aá]nico\s+/i, '')
       .replace(/^Monumento Nacional\s+/i, '');
   }
 

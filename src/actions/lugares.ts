@@ -55,7 +55,7 @@ const fetchCachedLugares = unstable_cache(
       communityPhotoPosition: l.communityPhotoPosition || 'center',
     }));
   },
-  ['db-lugares-v5'],
+  ['db-lugares-v6'],
   { revalidate: 3600, tags: ['lugares'] }
 );
 

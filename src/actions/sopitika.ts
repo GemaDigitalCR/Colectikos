@@ -59,6 +59,9 @@ const FALLBACK_SOPITIKA_PLACES: GameWordPlace[] = [
   { id: "p-terrabasierpe", word: "TERRABA", nombre: "Humedal Térraba-Sierpe", nombre_en: "Térraba-Sierpe Wetland", categoria: "BOSQUES_RESERVAS", ubicacion: "Osa, Puntarenas", imagenUrl: "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-humedal-nacional-terraba-sierpe.png" },
   { id: "p-bahiajunquillal", word: "JUNQUILLAL", nombre: "Reserva de Vida Silvestre Bahía Junquillal", nombre_en: "Bahía Junquillal Wildlife Refuge", categoria: "BOSQUES_RESERVAS", ubicacion: "La Cruz, Guanacaste", imagenUrl: "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-refugio-nacional-de-vida-silvestre-bahia-junquillal.png" },
   { id: "p-bosqueeterno", word: "LOSNIÑOS", nombre: "Bosque Eterno de los Niños", nombre_en: "Children's Eternal Rainforest", categoria: "BOSQUES_RESERVAS", ubicacion: "San Carlos, Alajuela", imagenUrl: "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-bosque-eterno-de-los-ninos.png" },
+  { id: "p-estadionacional", word: "ESTADIO", nombre: "Estadio Nacional", nombre_en: "National Stadium", categoria: "CIUDAD_Y_CULTURA", ubicacion: "Mata Redonda, San José", imagenUrl: "/images/Postales_Generales/Cultura/Postales-cultura-estadio-nacional.png" },
+  { id: "p-lankaster", word: "LANKASTER", nombre: "Jardín Botánico Lankaster", nombre_en: "Lankaster Botanical Garden", categoria: "BOSQUES_RESERVAS", ubicacion: "Paraíso, Cartago", imagenUrl: "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-Jardin-botanico-lankaster.png" },
+  { id: "p-bosquedelnino", word: "DELNIÑO", nombre: "Bosque del Niño", nombre_en: "Bosque del Niño Forest", categoria: "BOSQUES_RESERVAS", ubicacion: "Grecia, Alajuela", imagenUrl: "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-bosque-del-nino.png" },
 ];
 
 /**

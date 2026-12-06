@@ -100,6 +100,7 @@ const coordenadas = [
   {"nombre": "Museo Nacional de Costa Rica", "latitude": 9.932610948102941, "longitude": -84.071210948102941},
   {"nombre": "Catedral Metropolitana", "latitude": 9.932210948102941, "longitude": -84.078810948102941},
   {"nombre": "Museo Histórico Juan Santamaría", "latitude": 10.017451460901478, "longitude": -84.2143655193226},
+  {"nombre": "Estadio Nacional", "latitude": 9.936900140604193, "longitude": -84.10777684943537},
   {"nombre": "Monteverde", "latitude": 10.315210948102941, "longitude": -84.825210948102941},
   {"nombre": "Cabo Blanco", "latitude": 9.578210948102941, "longitude": -85.118210948102941},
   {"nombre": "Manzanillo (Limón)", "latitude": 9.631210948102941, "longitude": -82.656210948102941},
@@ -108,7 +109,9 @@ const coordenadas = [
   {"nombre": "Isla del Caño", "latitude": 8.705210948102941, "longitude": -83.882210948102941},
   {"nombre": "Humedal Térraba-Sierpe", "latitude": 8.883437800513182, "longitude": -83.58247978614114},
   {"nombre": "Reserva de Vida Silvestre Bahía Junquillal", "latitude": 10.968709544469984, "longitude": -85.68675787663172},
-  {"nombre": "Bosque Eterno de los Niños", "latitude": 10.340218263310721, "longitude": -84.70020410547706}
+  {"nombre": "Bosque Eterno de los Niños", "latitude": 10.340218263310721, "longitude": -84.70020410547706},
+  {"nombre": "Jardín Botánico Lankaster", "latitude": 9.839602384498734, "longitude": -83.89015858991327},
+  {"nombre": "Bosque del Niño", "latitude": 10.142068485453736, "longitude": -84.247247720596}
 ];
 
 async function main() {

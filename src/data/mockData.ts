@@ -1175,6 +1175,17 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-museo-historico-juan-santamaria.png"
   },
   {
+    "id": "115",
+    "nombre": "Estadio Nacional",
+    "nombre_en": "National Stadium",
+    "categoria": "CIUDAD_Y_CULTURA",
+    "descripcion": "Icónico recinto deportivo y cultural en el corazón de La Sabana, escenario de grandes partidos y conciertos.",
+    "descripcion_en": "Iconic sports and cultural arena in the heart of La Sabana, hosting major matches and concerts.",
+    "ubicacion": "Mata Redonda, San José",
+    "ubicacion_en": "Mata Redonda, San Jose",
+    "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-estadio-nacional.png"
+  },
+  {
     "id": "95",
     "nombre": "Monteverde",
     "nombre_en": "Monteverde",
@@ -1272,5 +1283,27 @@ export const mockLugares: Lugar[] = [
     "ubicacion": "San Carlos, Alajuela",
     "ubicacion_en": "San Carlos, Alajuela",
     "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-bosque-eterno-de-los-ninos.png"
+  },
+  {
+    "id": "116",
+    "nombre": "Jardín Botánico Lankaster",
+    "nombre_en": "Lankaster Botanical Garden",
+    "categoria": "BOSQUES_RESERVAS",
+    "descripcion": "Santuario de orquídeas, bosques de bambú y jardín japonés, referente mundial en conservación botánica.",
+    "descripcion_en": "Sanctuary of orchids, bamboo groves, and a serene Japanese garden, world-renowned for botanical conservation.",
+    "ubicacion": "Paraíso, Cartago",
+    "ubicacion_en": "Paraiso, Cartago",
+    "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-Jardin-botanico-lankaster.png"
+  },
+  {
+    "id": "117",
+    "nombre": "Bosque del Niño",
+    "nombre_en": "Bosque del Niño Forest",
+    "categoria": "BOSQUES_RESERVAS",
+    "descripcion": "Encantador bosque de pinos, senderos frescos y miradores en las faldas del Volcán Poás.",
+    "descripcion_en": "Charming pine forest with cool hiking trails and scenic viewpoints on the slopes of Poás Volcano.",
+    "ubicacion": "Grecia, Alajuela",
+    "ubicacion_en": "Grecia, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Bosques y Reservas/postales-bosques-y-reservas-bosque-del-nino.png"
   }
 ];
