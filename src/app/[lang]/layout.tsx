@@ -73,6 +73,7 @@ import SocialFollowModal from "../../components/SocialFollowModal";
 import DailyAllyModal from "../../components/DailyAllyModal";
 import ProfileReminderToast from "../../components/ProfileReminderToast";
 import CommunityLikesToast from "../../components/CommunityLikesToast";
+import CommunityPhotoApprovedToast from "../../components/CommunityPhotoApprovedToast";
 import { getDbLugares } from "../../actions/lugares";
 import { LugaresProvider } from "../../context/LugaresContext";
 
@@ -174,6 +175,7 @@ export default async function RootLayout({
               <DailyAllyModal />
               <ProfileReminderToast />
               <CommunityLikesToast />
+              <CommunityPhotoApprovedToast />
               {children}
               <Toaster 
                 position="bottom-right"

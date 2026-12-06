@@ -7,6 +7,7 @@ import { auth } from '@clerk/nextjs/server';
 import { checkIsAdmin } from './moderation';
 import { ensureDbUser } from './gamification';
 import { getShortPlaceTitle } from '../utils/shortTitle';
+import { sendCommunityPhotoApprovedNotification } from '../lib/pushNotifications';
 
 export interface CommunityPhotoSubmissionDTO {
   id: string;
@@ -291,6 +292,116 @@ export async function getMyPhotoSubmissions(
   }
 }
 
+export interface ApprovedPhotoNotificationItem {
+  id: string;
+  lugarId: string;
+  lugarNombre: string;
+  lugarNombreEn: string | null;
+  shortTitle: string | null;
+  imageUrl: string;
+  username: string;
+  reviewedAt: string | null;
+}
+
+/**
+ * Devuelve las fotos aprobadas del usuario autenticado (ya sea vía envío comunitario
+ * o publicación directa del admin) para celebrarlas dentro de la app al iniciar sesión.
+ */
+export async function getMyApprovedPhotoNotifications(
+  localUsername?: string,
+  fallbackClerkId?: string
+): Promise<ApprovedPhotoNotificationItem[]> {
+  try {
+    let userId: string | null = null;
+    let resolvedUsername = localUsername?.trim().replace(/^@+/, '') || '';
+
+    try {
+      const { userId: clerkId } = await auth();
+      const dbUser = await ensureDbUser(resolvedUsername || undefined, clerkId || fallbackClerkId);
+      if (dbUser) {
+        userId = dbUser.id;
+        if (!resolvedUsername) resolvedUsername = dbUser.username;
+      }
+    } catch {}
+
+    if (!userId && !resolvedUsername) return [];
+
+    const orFilters: Array<{ userId: string } | { username: { equals: string; mode: 'insensitive' } }> = [];
+    if (userId) orFilters.push({ userId });
+    if (resolvedUsername) {
+      orFilters.push({ username: { equals: resolvedUsername, mode: 'insensitive' } });
+    }
+
+    const [approvedSubs, directLugares] = await Promise.all([
+      prisma.communityPhotoSubmission.findMany({
+        where: {
+          status: 'APPROVED',
+          OR: orFilters,
+        },
+        include: {
+          lugar: {
+            select: {
+              nombre: true,
+              nombre_en: true,
+            },
+          },
+        },
+        orderBy: { reviewedAt: 'desc' },
+        take: 10,
+      }),
+      resolvedUsername
+        ? prisma.lugar.findMany({
+            where: {
+              communityImageUrl: { not: null },
+              communityPhotoAuthor: { equals: resolvedUsername, mode: 'insensitive' },
+            },
+            select: {
+              id: true,
+              nombre: true,
+              nombre_en: true,
+              communityImageUrl: true,
+              communityPhotoAuthor: true,
+              communityPhotoShortTitle: true,
+            },
+            take: 10,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const items: ApprovedPhotoNotificationItem[] = approvedSubs.map((r) => ({
+      id: r.id,
+      lugarId: r.lugarId,
+      lugarNombre: r.lugar.nombre,
+      lugarNombreEn: r.lugar.nombre_en,
+      shortTitle: r.shortTitle,
+      imageUrl: r.imageUrl,
+      username: r.username,
+      reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : r.createdAt.toISOString(),
+    }));
+
+    const coveredLugarIds = new Set(items.map((i) => i.lugarId));
+    directLugares.forEach((l) => {
+      if (!coveredLugarIds.has(l.id) && l.communityImageUrl) {
+        items.push({
+          id: `direct-${l.id}-${l.communityImageUrl.slice(-16)}`,
+          lugarId: l.id,
+          lugarNombre: l.nombre,
+          lugarNombreEn: l.nombre_en,
+          shortTitle: l.communityPhotoShortTitle,
+          imageUrl: l.communityImageUrl,
+          username: l.communityPhotoAuthor || resolvedUsername,
+          reviewedAt: null,
+        });
+      }
+    });
+
+    return items;
+  } catch (error) {
+    console.error('Error consultando fotos aprobadas para notificación:', error);
+    return [];
+  }
+}
+
 /**
  * Obtiene todos los destinos y las fotografías temporales enviadas para el Panel Admin
  */
@@ -454,6 +565,25 @@ export async function setLugarCommunityPhoto(input: {
     }
 
     invalidateLugares();
+
+    // Notificar por Web Push si el autor corresponde a un usuario registrado
+    try {
+      const matchedUser = await prisma.user.findFirst({
+        where: { username: { equals: cleanAuthor, mode: 'insensitive' } },
+        select: { id: true },
+      });
+      if (matchedUser) {
+        await sendCommunityPhotoApprovedNotification(
+          matchedUser.id,
+          existing.nombre,
+          existing.nombre_en,
+          existing.id
+        );
+      }
+    } catch (pushErr) {
+      console.warn('Aviso push opcional (setLugarCommunityPhoto):', pushErr);
+    }
+
     return { success: true };
   } catch (error: any) {
     console.error('Error guardando foto oficial comunitaria:', error);
@@ -578,6 +708,29 @@ export async function approvePhotoSubmission(input: {
     }
 
     invalidateLugares();
+
+    // Enviar notificación push al autor de la fotografía aprobada (si tiene suscripción activa)
+    try {
+      let targetUserId: string | null = submission.userId || null;
+      if (!targetUserId && finalAuthor) {
+        const matchedUser = await prisma.user.findFirst({
+          where: { username: { equals: finalAuthor, mode: 'insensitive' } },
+          select: { id: true },
+        });
+        targetUserId = matchedUser?.id || null;
+      }
+      if (targetUserId) {
+        await sendCommunityPhotoApprovedNotification(
+          targetUserId,
+          submission.lugar.nombre,
+          submission.lugar.nombre_en,
+          submission.lugarId
+        );
+      }
+    } catch (pushErr) {
+      console.warn('Aviso push opcional (approvePhotoSubmission):', pushErr);
+    }
+
     return { success: true };
   } catch (error: any) {
     console.error('Error aprobando foto comunitaria:', error);

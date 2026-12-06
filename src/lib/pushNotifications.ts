@@ -184,6 +184,38 @@ export async function sendReviewLikeNotification(
 }
 
 /**
+ * Envía una notificación push amistosa, tica y gender-free cuando la fotografía
+ * de una persona es aprobada y publicada en el Álbum de Comunidad.
+ */
+export async function sendCommunityPhotoApprovedNotification(
+  authorUserId: string,
+  placeNameEs: string,
+  placeNameEn?: string | null,
+  lugarId?: string
+) {
+  try {
+    const cleanEs = placeNameEs.trim();
+    const cleanEn = (placeNameEn || placeNameEs).trim();
+    const anchor = lugarId ? `#lugar-${lugarId}` : '';
+
+    const payload: PushNotificationPayload = {
+      title: '📸 ¡Tu foto ya es postal oficial!',
+      body: `¡Pura vida! Tu foto de ${cleanEs} fue aprobada y ya brilla en el Álbum de Comunidad. ¡Entrá a presumirla!`,
+      titleEn: '📸 Your photo is now an official postcard!',
+      bodyEn: `Pura vida! Your photo of ${cleanEn} was approved and is live in the Community Album. Come check it out!`,
+      url: `/es?album=photos${anchor}`,
+      urlEn: `/en?album=photos${anchor}`,
+      tag: `community-photo-approved-${lugarId || Date.now()}`,
+    };
+
+    return await sendPushToUser(authorUserId, payload);
+  } catch (error) {
+    console.warn('Error enviando push de foto aprobada en Álbum de Comunidad:', error);
+    return { success: false };
+  }
+}
+
+/**
  * Envía el recordatorio diario de Mini-Juegos en Comunidad a todos los suscriptores,
  * adaptando el idioma (español o inglés) de manera concisa para evitar que se corte en pantalla.
  */
