@@ -950,7 +950,7 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                     <span className="inline-flex items-center gap-1">
                       <Mail size={13} className="text-amber-300" />
                       <span>
-                        {isEn ? 'Quick email code or Google' : 'Código rápido al correo o Google'}
+                        {isEn ? 'Email & password or Google' : 'Correo y contraseña o Google'}
                       </span>
                     </span>
                     <button
@@ -1094,12 +1094,12 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                   {isEn ? (
                     <>
                       <strong className="font-extrabold">Opened from TikTok or Instagram?</strong>{' '}
-                      Use your <strong>email + verification code</strong> below — it always works fast without Google WebView errors.
+                      Sign up directly with your <strong>email &amp; password</strong> below — it works smoothly without Google WebView errors.
                     </>
                   ) : (
                     <>
                       <strong className="font-extrabold">¿Abriste desde TikTok o Instagram?</strong>{' '}
-                      Usá tu <strong>correo con código rápido</strong> abajo: funciona siempre al instante (Google a veces se bloquea dentro de TikTok).
+                      Registrate directo con tu <strong>correo y contraseña</strong> abajo: funciona siempre al instante (Google a veces se bloquea dentro de TikTok).
                     </>
                   )}
                 </p>
