@@ -19,6 +19,9 @@ import {
   Loader2,
   Info,
   RefreshCw,
+  FolderOpen,
+  ExternalLink,
+  AlertTriangle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLugaresData } from '../../../../context/LugaresContext';
@@ -85,6 +88,12 @@ function SubirFotoComunidadContent() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isPreparingPhoto, setIsPreparingPhoto] = useState<boolean>(false);
+  const [photoReadError, setPhotoReadError] = useState<{
+    message: string;
+    isPermissionIssue: boolean;
+    debugInfo?: string;
+  } | null>(null);
+  const [isStandalonePwa, setIsStandalonePwa] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedSuccess, setSubmittedSuccess] = useState<boolean>(false);
 
@@ -92,8 +101,17 @@ function SubirFotoComunidadContent() {
   const [loadingSubmissions, setLoadingSubmissions] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const filesAltInputRef = useRef<HTMLInputElement>(null);
   const cropperRef = useRef<PolaroidPhotoCropperHandle>(null);
   const previewSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as { standalone?: boolean }).standalone === true;
+    setIsStandalonePwa(Boolean(standalone));
+  }, []);
 
   // Pre-cargar el lugar desde la URL si viene especificado
   useEffect(() => {
@@ -176,17 +194,23 @@ function SubirFotoComunidadContent() {
 
     setIsPreparingPhoto(true);
     setSubmittedSuccess(false);
+    setPhotoReadError(null);
     try {
-      const { result, error } = await prepareUploadImage(rawFile, isEn);
+      const { result, error, isPermissionReadError, debugInfo } = await prepareUploadImage(rawFile, isEn);
       if (error || !result) {
-        toast.error(
+        const msg =
           error ||
-            (isEn
-              ? 'Could not process this image. Please pick a JPG or PNG photo.'
-              : 'No pudimos procesar esta foto. Por favor intentá con una foto JPG o PNG.'),
-          { duration: 6000 }
-        );
+          (isEn
+            ? 'Could not process this image. Please pick a JPG or PNG photo.'
+            : 'No pudimos procesar esta foto. Por favor intentá con una foto JPG o PNG.');
+        setPhotoReadError({
+          message: msg,
+          isPermissionIssue: Boolean(isPermissionReadError),
+          debugInfo,
+        });
+        toast.error(msg, { duration: 6000 });
         if (fileInputRef.current) fileInputRef.current.value = '';
+        if (filesAltInputRef.current) filesAltInputRef.current.value = '';
         return;
       }
 
@@ -196,6 +220,7 @@ function SubirFotoComunidadContent() {
 
       setSelectedFile(result.file);
       setPreviewUrl(result.previewUrl);
+      setPhotoReadError(null);
 
       if (result.wasConvertedFromHeic) {
         toast.success(
@@ -214,6 +239,24 @@ function SubirFotoComunidadContent() {
       }
     } finally {
       setIsPreparingPhoto(false);
+    }
+  };
+
+  const handleCopyUploadLinkForBrowser = async () => {
+    const url =
+      typeof window !== 'undefined'
+        ? window.location.href
+        : `https://colectikos.com/${lang === 'en' ? 'en/' : ''}community/subir-foto`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(
+        isEn
+          ? '🔗 Link copied! Paste it in Chrome or Safari to upload smoothly.'
+          : '🔗 ¡Enlace copiado! Pegalo en Google Chrome para subir tu foto sin bloqueos del celular.',
+        { duration: 5000 }
+      );
+    } catch {
+      toast.success(url, { duration: 6000 });
     }
   };
 
@@ -305,8 +348,10 @@ function SubirFotoComunidadContent() {
       setSubmittedSuccess(true);
       setSelectedFile(null);
       setPreviewUrl(null);
+      setPhotoReadError(null);
       setNote('');
       if (fileInputRef.current) fileInputRef.current.value = '';
+      if (filesAltInputRef.current) filesAltInputRef.current.value = '';
       await loadMySubmissions(username.trim());
     } catch (err: unknown) {
       console.error('Error enviando foto de comunidad:', err);
@@ -561,24 +606,37 @@ function SubirFotoComunidadContent() {
             </div>
 
             {/* 3. Selector de archivo de fotografía */}
-            <div>
-              <label className="block text-xs font-extrabold uppercase tracking-wider text-stone-600 mb-1.5">
+            <div className="space-y-2.5">
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-stone-600">
                 {isEn ? '3. Upload Your Photograph (Horizontal or Vertical)' : '3. Seleccioná tu Fotografía (Horizontal o Vertical)'}
               </label>
 
+              {/* Input principal usando label nativo + sr-only (evita bugs de Android/Samsung PWA con display:none) */}
               <input
+                id="community-photo-primary"
                 ref={fileInputRef}
                 type="file"
-                accept="image/*,.heic,.heif"
+                accept="image/*"
+                disabled={isPreparingPhoto}
                 onChange={handleFileChange}
-                className="hidden"
+                className="sr-only"
               />
 
-              <button
-                type="button"
+              {/* Input alternativo SIN accept: fuerza en Android el selector de Mis Archivos / Documentos en lugar del Photo Picker */}
+              <input
+                id="community-photo-files"
+                ref={filesAltInputRef}
+                type="file"
                 disabled={isPreparingPhoto}
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full py-6 px-4 rounded-2xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/40 hover:bg-emerald-50 disabled:opacity-65 transition-colors flex flex-col items-center justify-center gap-2 cursor-pointer"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+
+              <label
+                htmlFor="community-photo-primary"
+                className={`w-full py-6 px-4 rounded-2xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/40 hover:bg-emerald-50 transition-colors flex flex-col items-center justify-center gap-2 text-center ${
+                  isPreparingPhoto ? 'opacity-65 pointer-events-none' : 'cursor-pointer'
+                }`}
               >
                 <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-inner">
                   {isPreparingPhoto ? <Loader2 size={24} className="animate-spin" /> : <ImagePlus size={24} />}
@@ -595,7 +653,79 @@ function SubirFotoComunidadContent() {
                     ? 'JPG, PNG, WebP or HEIC · Drag & zoom inside the Polaroid to crop 3:4!'
                     : 'JPG, PNG, WebP o HEIC · ¡Si es horizontal podés arrastrar y hacer zoom en la Polaroid!'}
                 </span>
-              </button>
+              </label>
+
+              {/* Botón alternativo Android / Mis Archivos */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="community-photo-files"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold transition-colors ${
+                    isPreparingPhoto ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                  }`}
+                >
+                  <FolderOpen size={13} className="text-emerald-700 shrink-0" />
+                  <span>
+                    {isEn
+                      ? 'Trouble selecting? Choose from Files'
+                      : '¿Problemas en celular? Elegir desde Mis Archivos'}
+                  </span>
+                </label>
+
+                {isStandalonePwa && (
+                  <button
+                    type="button"
+                    onClick={handleCopyUploadLinkForBrowser}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline underline-offset-2 cursor-pointer"
+                  >
+                    <ExternalLink size={12} />
+                    <span>{isEn ? 'Open in Chrome/Safari' : 'Copiar link para Chrome'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Tarjeta de ayuda persistente si Android/PWA bloquea el archivo */}
+              {photoReadError && (
+                <div className="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5 text-xs text-rose-950">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-extrabold leading-snug">{photoReadError.message}</p>
+                      {photoReadError.isPermissionIssue && (
+                        <p className="text-[11px] text-rose-800 leading-snug">
+                          {isEn
+                            ? 'Some Android phones block cloud/gallery photos inside installed apps. Using "Choose from Files" (DCIM/Camera) or opening in Chrome fixes it immediately.'
+                            : 'Algunos celulares Android (Samsung) bloquean fotos desde la app instalada. Usar "Elegir desde Mis Archivos" (carpeta Cámara/DCIM) o abrir el link en Chrome lo resuelve al instante.'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      htmlFor="community-photo-files"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-[11px] cursor-pointer shadow-xs"
+                    >
+                      <FolderOpen size={13} />
+                      <span>{isEn ? 'Choose from Files' : 'Elegir desde Mis Archivos'}</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyUploadLinkForBrowser}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-100/60 text-rose-900 border border-rose-200 font-extrabold text-[11px] cursor-pointer"
+                    >
+                      <ExternalLink size={13} />
+                      <span>{isEn ? 'Copy link for Chrome' : 'Copiar link para Chrome'}</span>
+                    </button>
+                  </div>
+
+                  {photoReadError.debugInfo && (
+                    <p className="text-[10px] font-mono text-rose-700/80 break-all bg-white/70 rounded-lg px-2 py-1 border border-rose-200/70">
+                      Ref: {photoReadError.debugInfo}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {previewUrl && (
