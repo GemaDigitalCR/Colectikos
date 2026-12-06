@@ -179,6 +179,7 @@ export default function ComplementosClient({ sponsors }: { sponsors: any[] }) {
     { id: 'HOSPEDAJE', icon: '🏨', label: lang === 'en' ? 'Lodging' : 'Hospedaje' },
     { id: 'ALIMENTACION', icon: '🍽️', label: lang === 'en' ? 'Food' : 'Alimentación' },
     { id: 'TOURS', icon: '🧭', label: 'Tours' },
+    { id: 'ACTIVIDADES', icon: '🎯', label: lang === 'en' ? 'Activities' : 'Actividades' },
     { id: 'TRANSPORTE', icon: '🚗', label: lang === 'en' ? 'Transport' : 'Transporte' },
     { id: 'SOUVENIRS', icon: '🛍️', label: 'Souvenirs' },
     { id: 'NEGOCIOS_EN_LINEA', icon: '💻', label: lang === 'en' ? 'Online Businesses' : 'Negocios en Línea' },

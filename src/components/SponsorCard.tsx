@@ -129,6 +129,7 @@ export default function SponsorCard({ sponsor, lang, variant = 'full', onCardInt
       case 'HOSPEDAJE': return '🏨';
       case 'ALIMENTACION': return '🍽️';
       case 'TOURS': return '🧭';
+      case 'ACTIVIDADES': return '🎯';
       case 'TRANSPORTE': return '🚗';
       case 'SOUVENIRS': return '🛍️';
       case 'ONLINE':
@@ -145,6 +146,7 @@ export default function SponsorCard({ sponsor, lang, variant = 'full', onCardInt
         case 'HOSPEDAJE': return 'Lodging';
         case 'ALIMENTACION': return 'Food';
         case 'TOURS': return 'Tours';
+        case 'ACTIVIDADES': return 'Activities';
         case 'TRANSPORTE': return 'Transport';
         case 'SOUVENIRS': return 'Souvenirs';
         case 'ONLINE':
@@ -157,6 +159,7 @@ export default function SponsorCard({ sponsor, lang, variant = 'full', onCardInt
         case 'HOSPEDAJE': return 'Hospedaje';
         case 'ALIMENTACION': return 'Alimentación';
         case 'TOURS': return 'Tours';
+        case 'ACTIVIDADES': return 'Actividades';
         case 'TRANSPORTE': return 'Transporte';
         case 'SOUVENIRS': return 'Souvenirs';
         case 'ONLINE':

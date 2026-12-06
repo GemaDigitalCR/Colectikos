@@ -23,6 +23,7 @@ const CATEGORIES = [
   { id: 'HOSPEDAJE', label: '🏨 Hospedaje' },
   { id: 'ALIMENTACION', label: '🍽️ Alimentación' },
   { id: 'TOURS', label: '🧭 Tours' },
+  { id: 'ACTIVIDADES', label: '🎯 Actividades' },
   { id: 'TRANSPORTE', label: '🚗 Transporte' },
   { id: 'SOUVENIRS', label: '🛍️ Souvenirs' },
   { id: 'NEGOCIOS_EN_LINEA', label: '💻 Negocios en Línea' },

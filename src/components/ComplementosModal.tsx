@@ -76,6 +76,7 @@ export default function ComplementosModal({
       case 'HOSPEDAJE': return '🏨';
       case 'ALIMENTACION': return '🍽️';
       case 'TOURS': return '🧭';
+      case 'ACTIVIDADES': return '🎯';
       case 'TRANSPORTE': return '🚗';
       case 'SOUVENIRS': return '🛍️';
       case 'ONLINE':
@@ -92,6 +93,7 @@ export default function ComplementosModal({
         case 'HOSPEDAJE': return 'Lodging';
         case 'ALIMENTACION': return 'Food & Drinks';
         case 'TOURS': return 'Tours & Adventure';
+        case 'ACTIVIDADES': return 'Activities';
         case 'TRANSPORTE': return 'Transport';
         case 'SOUVENIRS': return 'Souvenirs & Crafts';
         case 'ONLINE':
@@ -104,6 +106,7 @@ export default function ComplementosModal({
         case 'HOSPEDAJE': return 'Hospedaje';
         case 'ALIMENTACION': return 'Alimentación';
         case 'TOURS': return 'Tours y Aventura';
+        case 'ACTIVIDADES': return 'Actividades';
         case 'TRANSPORTE': return 'Transporte';
         case 'SOUVENIRS': return 'Souvenirs y Artesanías';
         case 'ONLINE':

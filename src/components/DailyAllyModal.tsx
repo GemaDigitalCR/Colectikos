@@ -45,6 +45,8 @@ function getCategoryEmoji(rawCat: string): string {
       return '🍽️';
     case 'TOURS':
       return '🧭';
+    case 'ACTIVIDADES':
+      return '🎯';
     case 'TRANSPORTE':
       return '🚗';
     case 'SOUVENIRS':
@@ -68,6 +70,8 @@ function getCategoryLabel(rawCat: string, isEn: boolean): string {
         return 'Food';
       case 'TOURS':
         return 'Tours';
+      case 'ACTIVIDADES':
+        return 'Activities';
       case 'TRANSPORTE':
         return 'Transport';
       case 'SOUVENIRS':
@@ -87,6 +91,8 @@ function getCategoryLabel(rawCat: string, isEn: boolean): string {
       return 'Alimentación';
     case 'TOURS':
       return 'Tours';
+    case 'ACTIVIDADES':
+      return 'Actividades';
     case 'TRANSPORTE':
       return 'Transporte';
     case 'SOUVENIRS':
