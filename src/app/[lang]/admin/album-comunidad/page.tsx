@@ -85,7 +85,37 @@ export default function AdminCommunityAlbumPage() {
   const [subEdits, setSubEdits] = useState<
     Record<string, { author: string; instagram: string; shortEs: string; shortEn: string; position: 'top' | 'center' | 'bottom' }>
   >({});
+  const [previewLang, setPreviewLang] = useState<'es' | 'en'>('es');
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const buildInitialSubEdit = (s: CommunityPhotoSubmissionDTO) => {
+    const isActiveOfficial = s.status === 'APPROVED' && s.lugarCurrentCommunityPhoto === s.imageUrl;
+    return {
+      author: s.username,
+      instagram: s.instagramHandle || '',
+      shortEs:
+        (isActiveOfficial ? s.lugarCurrentCommunityShortTitle : null) ||
+        s.shortTitle ||
+        getShortPlaceTitle(s.lugarNombre, false),
+      shortEn:
+        s.lugarCurrentCommunityShortTitleEn ||
+        getShortPlaceTitle(s.lugarNombreEn || s.lugarNombre, true),
+      position: (s.position as 'top' | 'center' | 'bottom') || 'center',
+    };
+  };
+
+  const updateSubEdit = (
+    sub: CommunityPhotoSubmissionDTO,
+    patch: Partial<{ author: string; instagram: string; shortEs: string; shortEn: string; position: 'top' | 'center' | 'bottom' }>
+  ) => {
+    setSubEdits((prev) => {
+      const current = prev[sub.id] ?? buildInitialSubEdit(sub);
+      return {
+        ...prev,
+        [sub.id]: { ...current, ...patch },
+      };
+    });
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -95,16 +125,10 @@ export default function AdminCommunityAlbumPage() {
         setLugares(res.lugares);
         setSubmissions(res.submissions);
 
-        // Inicializar campos editables por envío
+        // Inicializar campos editables por envío respetando los títulos guardados en BD (ES y EN)
         const edits: typeof subEdits = {};
         res.submissions.forEach((s) => {
-          edits[s.id] = {
-            author: s.username,
-            instagram: s.instagramHandle || '',
-            shortEs: s.shortTitle || getShortPlaceTitle(s.lugarNombre, false),
-            shortEn: getShortPlaceTitle(s.lugarNombreEn || s.lugarNombre, true),
-            position: (s.position as 'top' | 'center' | 'bottom') || 'center',
-          };
+          edits[s.id] = buildInitialSubEdit(s);
         });
         setSubEdits(edits);
 
@@ -162,6 +186,9 @@ export default function AdminCommunityAlbumPage() {
         const q = searchQuery.toLowerCase();
         return (
           l.nombre.toLowerCase().includes(q) ||
+          (l.nombre_en || '').toLowerCase().includes(q) ||
+          (l.communityPhotoShortTitle || '').toLowerCase().includes(q) ||
+          (l.communityPhotoShortTitleEn || '').toLowerCase().includes(q) ||
           (l.ubicacion || '').toLowerCase().includes(q) ||
           (l.communityPhotoAuthor || '').toLowerCase().includes(q) ||
           (l.communityPhotoInstagram || '').toLowerCase().includes(q)
@@ -293,19 +320,24 @@ export default function AdminCommunityAlbumPage() {
   };
 
   const handleApproveSubmission = async (sub: CommunityPhotoSubmissionDTO) => {
-    const ed = subEdits[sub.id];
+    const ed = subEdits[sub.id] ?? buildInitialSubEdit(sub);
+    const isMetadataOnly = sub.status === 'APPROVED' && sub.lugarCurrentCommunityPhoto === sub.imageUrl;
     setBusyId(sub.id);
     try {
       const res = await approvePhotoSubmission({
         submissionId: sub.id,
-        authorUsername: ed?.author || sub.username,
-        instagramHandle: ed ? ed.instagram : (sub.instagramHandle || ''),
-        shortTitle: ed?.shortEs || sub.shortTitle || undefined,
-        shortTitleEn: ed?.shortEn || undefined,
-        position: ed?.position || sub.position || 'center',
+        authorUsername: ed.author || sub.username,
+        instagramHandle: ed.instagram,
+        shortTitle: ed.shortEs.trim() || sub.shortTitle || undefined,
+        shortTitleEn: ed.shortEn.trim() || undefined,
+        position: ed.position || sub.position || 'center',
       });
       if (res.success) {
-        toast.success(`✅ ¡Publicada en "${sub.lugarNombre}" con crédito @${ed?.author || sub.username}!`);
+        toast.success(
+          isMetadataOnly
+            ? `✅ Cambios guardados en "${sub.lugarNombre}" (ES: ${ed.shortEs.trim()} · EN: ${ed.shortEn.trim()})`
+            : `✅ ¡Publicada en "${sub.lugarNombre}" con crédito @${ed.author || sub.username}!`
+        );
         await loadData();
       } else {
         toast.error(res.error || 'Error al aprobar foto');
@@ -495,16 +527,16 @@ export default function AdminCommunityAlbumPage() {
           ) : (
             <div className="space-y-5">
               {filteredSubmissions.map((sub) => {
-                const ed = subEdits[sub.id] || {
-                  author: sub.username,
-                  instagram: sub.instagramHandle || '',
-                  shortEs: sub.shortTitle || getShortPlaceTitle(sub.lugarNombre, false),
-                  shortEn: getShortPlaceTitle(sub.lugarNombreEn || sub.lugarNombre, true),
-                  position: (sub.position as 'top' | 'center' | 'bottom') || 'center',
-                };
+                const ed = subEdits[sub.id] ?? buildInitialSubEdit(sub);
                 const posCls =
                   ed.position === 'top' ? 'object-top' : ed.position === 'bottom' ? 'object-bottom' : 'object-center';
                 const isBusy = busyId === sub.id;
+                const isActiveOfficial =
+                  sub.status === 'APPROVED' && sub.lugarCurrentCommunityPhoto === sub.imageUrl;
+                const polaroidTitlePreview =
+                  previewLang === 'en'
+                    ? ed.shortEn || getShortPlaceTitle(sub.lugarNombreEn || sub.lugarNombre, true)
+                    : ed.shortEs || getShortPlaceTitle(sub.lugarNombre, false);
 
                 return (
                   <div
@@ -512,10 +544,10 @@ export default function AdminCommunityAlbumPage() {
                     className="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
                   >
                     {/* Polaroid Candidata */}
-                    <div className="lg:col-span-4 flex flex-col items-center">
+                    <div className="lg:col-span-4 flex flex-col items-center gap-2">
                       <div className="w-full max-w-[230px] bg-white p-2.5 pb-2 rounded-sm shadow-xl border-2 border-stone-200">
                         <p className="text-xs font-black text-stone-800 text-center truncate pb-1">
-                          {ed.shortEs}
+                          {polaroidTitlePreview}
                         </p>
                         <div className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100 border border-stone-200">
                           {sub.status !== 'REJECTED' ? (
@@ -540,6 +572,26 @@ export default function AdminCommunityAlbumPage() {
                             -- <PawPrint size={9} className="text-emerald-500 fill-emerald-500" />
                           </span>
                         </div>
+                      </div>
+                      <div className="inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200 text-[10px] font-extrabold">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLang('es')}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                            previewLang === 'es' ? 'bg-stone-900 text-amber-300' : 'text-stone-500 hover:text-stone-800'
+                          }`}
+                        >
+                          Vista ES
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLang('en')}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                            previewLang === 'en' ? 'bg-stone-900 text-amber-300' : 'text-stone-500 hover:text-stone-800'
+                          }`}
+                        >
+                          Vista EN
+                        </button>
                       </div>
                     </div>
 
@@ -610,12 +662,7 @@ export default function AdminCommunityAlbumPage() {
                           <input
                             type="text"
                             value={ed.shortEs}
-                            onChange={(e) =>
-                              setSubEdits((prev) => ({
-                                ...prev,
-                                [sub.id]: { ...ed, shortEs: e.target.value },
-                              }))
-                            }
+                            onChange={(e) => updateSubEdit(sub, { shortEs: e.target.value })}
                             className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-bold text-stone-800"
                           />
                         </div>
@@ -626,12 +673,8 @@ export default function AdminCommunityAlbumPage() {
                           <input
                             type="text"
                             value={ed.shortEn}
-                            onChange={(e) =>
-                              setSubEdits((prev) => ({
-                                ...prev,
-                                [sub.id]: { ...ed, shortEn: e.target.value },
-                              }))
-                            }
+                            onChange={(e) => updateSubEdit(sub, { shortEn: e.target.value })}
+                            placeholder="e.g. Manuel Antonio"
                             className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-bold text-stone-800"
                           />
                         </div>
@@ -642,12 +685,7 @@ export default function AdminCommunityAlbumPage() {
                           <input
                             type="text"
                             value={ed.author}
-                            onChange={(e) =>
-                              setSubEdits((prev) => ({
-                                ...prev,
-                                [sub.id]: { ...ed, author: e.target.value.replace(/^@+/, '') },
-                              }))
-                            }
+                            onChange={(e) => updateSubEdit(sub, { author: e.target.value.replace(/^@+/, '') })}
                             className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-bold text-stone-800"
                           />
                         </div>
@@ -659,12 +697,7 @@ export default function AdminCommunityAlbumPage() {
                           <input
                             type="text"
                             value={ed.instagram}
-                            onChange={(e) =>
-                              setSubEdits((prev) => ({
-                                ...prev,
-                                [sub.id]: { ...ed, instagram: e.target.value.replace(/^@+/, '') },
-                              }))
-                            }
+                            onChange={(e) => updateSubEdit(sub, { instagram: e.target.value.replace(/^@+/, '') })}
                             placeholder="@sin_instagram"
                             className="w-full px-3 py-1.5 rounded-lg border border-pink-200 bg-pink-50/30 text-xs font-bold text-stone-800 focus:bg-white focus:outline-none focus:border-pink-400"
                           />
@@ -678,12 +711,7 @@ export default function AdminCommunityAlbumPage() {
                           <button
                             key={pos}
                             type="button"
-                            onClick={() =>
-                              setSubEdits((prev) => ({
-                                ...prev,
-                                [sub.id]: { ...ed, position: pos },
-                              }))
-                            }
+                            onClick={() => updateSubEdit(sub, { position: pos })}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
                               ed.position === pos
                                 ? 'bg-stone-900 text-amber-300 border-stone-900'
@@ -706,7 +734,9 @@ export default function AdminCommunityAlbumPage() {
                           >
                             {isBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                             <span>
-                              {sub.lugarCurrentCommunityPhoto
+                              {isActiveOfficial
+                                ? 'Guardar Cambios (ES / EN / Datos)'
+                                : sub.lugarCurrentCommunityPhoto
                                 ? 'Aprobar y Reemplazar Foto Actual'
                                 : 'Aprobar y Publicar en el Álbum'}
                             </span>
@@ -790,10 +820,17 @@ export default function AdminCommunityAlbumPage() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <span className="text-[10px] font-black text-stone-700 truncate">
-                        {lugar.communityPhotoShortTitle || getShortPlaceTitle(lugar.nombre, false)}
-                      </span>
+                    <div className="flex items-start justify-between gap-1 mb-1.5">
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-black text-stone-700 truncate">
+                          {lugar.communityPhotoShortTitle || getShortPlaceTitle(lugar.nombre, false)}
+                        </span>
+                        {hasPhoto && (
+                          <span className="block text-[9px] font-bold text-stone-400 truncate">
+                            EN: {lugar.communityPhotoShortTitleEn || getShortPlaceTitle(lugar.nombre_en || lugar.nombre, true)}
+                          </span>
+                        )}
+                      </div>
                       {lugar.pendingSubmissionsCount > 0 && (
                         <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black shrink-0">
                           {lugar.pendingSubmissionsCount} nueva(s)
@@ -882,19 +919,25 @@ export default function AdminCommunityAlbumPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
               {/* Recortador y Vista Previa Polaroid */}
-              <div className="md:col-span-5 flex flex-col items-center">
+              <div className="md:col-span-5 flex flex-col items-center gap-2">
                 {modalLocalPreview ? (
                   <PolaroidPhotoCropper
                     ref={adminCropperRef}
                     imageSrc={modalLocalPreview}
-                    shortTitle={modalShortEs || getShortPlaceTitle(editingLugar.nombre, false)}
+                    shortTitle={
+                      previewLang === 'en'
+                        ? modalShortEn || getShortPlaceTitle(editingLugar.nombre_en || editingLugar.nombre, true)
+                        : modalShortEs || getShortPlaceTitle(editingLugar.nombre, false)
+                    }
                     authorUsername={modalAuthor || 'usuario'}
                     compact
                   />
                 ) : (
                   <div className="w-full max-w-[235px] bg-white p-2.5 pb-2 rounded-sm shadow-xl border-2 border-stone-200">
                     <p className="text-xs font-black text-stone-800 text-center truncate pb-1">
-                      {modalShortEs || getShortPlaceTitle(editingLugar.nombre, false)}
+                      {previewLang === 'en'
+                        ? modalShortEn || getShortPlaceTitle(editingLugar.nombre_en || editingLugar.nombre, true)
+                        : modalShortEs || getShortPlaceTitle(editingLugar.nombre, false)}
                     </p>
                     <div className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100 border border-stone-200 flex items-center justify-center">
                       {modalImageUrl ? (
@@ -923,6 +966,26 @@ export default function AdminCommunityAlbumPage() {
                     </div>
                   </div>
                 )}
+                <div className="inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200 text-[10px] font-extrabold">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLang('es')}
+                    className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                      previewLang === 'es' ? 'bg-stone-900 text-amber-300' : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                  >
+                    Vista ES
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLang('en')}
+                    className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                      previewLang === 'en' ? 'bg-stone-900 text-amber-300' : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                  >
+                    Vista EN
+                  </button>
+                </div>
               </div>
 
               {/* Formulario del Modal */}

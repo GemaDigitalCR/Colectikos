@@ -12,11 +12,17 @@ export function getShortPlaceTitle(name: string, isEnglish = false): string {
       .replace(/\s+National Park$/i, '')
       .replace(/\s+Volcano$/i, '')
       .replace(/\s+Beach$/i, '')
-      .replace(/\s+Waterfall$/i, '')
+      .replace(/\s+Waterfalls?$/i, '')
       .replace(/\s+Lagoon$/i, '')
       .replace(/\s+Wildlife Refuge$/i, '')
       .replace(/\s+Botanical Garden$/i, '')
       .replace(/^Mount\s+/i, '')
+      .replace(/^Parque Nacional Marino\s+/i, '')
+      .replace(/^Parque Nacional\s+/i, '')
+      .replace(/^Volc[aá]n\s+/i, '')
+      .replace(/^Catarata\s+/i, '')
+      .replace(/^Laguna\s+de\s+/i, '')
+      .replace(/^Laguna\s+/i, '')
       .replace(/^Playas\s+del\s+/i, 'El ')
       .replace(/^Playa\s+/i, '');
   } else {

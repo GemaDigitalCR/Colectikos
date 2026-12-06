@@ -2,12 +2,26 @@
 
 import prisma from '../lib/prisma';
 import { put, del } from '@vercel/blob';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
 import { auth } from '@clerk/nextjs/server';
 import { checkIsAdmin } from './moderation';
 import { ensureDbUser } from './gamification';
 import { getShortPlaceTitle } from '../utils/shortTitle';
 import { sendCommunityPhotoApprovedNotification } from '../lib/pushNotifications';
+import { mockLugares } from '../data/mockData';
+
+const MOCK_NOMBRE_EN_BY_NAME = new Map<string, string>();
+for (const m of mockLugares) {
+  if (m.nombre && m.nombre_en) {
+    MOCK_NOMBRE_EN_BY_NAME.set(m.nombre.trim().toLowerCase(), m.nombre_en);
+  }
+}
+
+function resolveLugarNombreEn(nombre: string, nombreEn?: string | null): string | null {
+  if (nombreEn && nombreEn.trim()) return nombreEn.trim();
+  const matched = MOCK_NOMBRE_EN_BY_NAME.get((nombre || '').trim().toLowerCase());
+  return matched || null;
+}
 
 export interface CommunityPhotoSubmissionDTO {
   id: string;
@@ -18,6 +32,8 @@ export interface CommunityPhotoSubmissionDTO {
   lugarCategoria: string;
   lugarCurrentCommunityPhoto: string | null;
   lugarCurrentCommunityAuthor: string | null;
+  lugarCurrentCommunityShortTitle: string | null;
+  lugarCurrentCommunityShortTitleEn: string | null;
   userId: string | null;
   username: string;
   instagramHandle: string | null;
@@ -60,6 +76,11 @@ function sanitizeInstagramHandle(raw?: string | null): string | null {
 }
 
 function invalidateLugares() {
+  try {
+    updateTag('lugares');
+  } catch (e) {
+    console.warn('updateTag warning:', e);
+  }
   try {
     revalidateTag('lugares', { expire: 0 });
   } catch (e) {
@@ -259,6 +280,8 @@ export async function getMyPhotoSubmissions(
             categoria: true,
             communityImageUrl: true,
             communityPhotoAuthor: true,
+            communityPhotoShortTitle: true,
+            communityPhotoShortTitleEn: true,
           },
         },
       },
@@ -270,11 +293,13 @@ export async function getMyPhotoSubmissions(
       id: r.id,
       lugarId: r.lugarId,
       lugarNombre: r.lugar.nombre,
-      lugarNombreEn: r.lugar.nombre_en,
+      lugarNombreEn: resolveLugarNombreEn(r.lugar.nombre, r.lugar.nombre_en),
       lugarUbicacion: r.lugar.ubicacion,
       lugarCategoria: r.lugar.categoria,
       lugarCurrentCommunityPhoto: r.lugar.communityImageUrl,
       lugarCurrentCommunityAuthor: r.lugar.communityPhotoAuthor,
+      lugarCurrentCommunityShortTitle: r.lugar.communityPhotoShortTitle,
+      lugarCurrentCommunityShortTitleEn: r.lugar.communityPhotoShortTitleEn,
       userId: r.userId,
       username: r.username,
       instagramHandle: r.instagramHandle || null,
@@ -453,6 +478,8 @@ export async function getAdminCommunityAlbumData(): Promise<{
               categoria: true,
               communityImageUrl: true,
               communityPhotoAuthor: true,
+              communityPhotoShortTitle: true,
+              communityPhotoShortTitleEn: true,
             },
           },
         },
@@ -464,7 +491,7 @@ export async function getAdminCommunityAlbumData(): Promise<{
     const lugares: AdminLugarCommunityDTO[] = lugaresRaw.map((l) => ({
       id: l.id,
       nombre: l.nombre,
-      nombre_en: l.nombre_en,
+      nombre_en: resolveLugarNombreEn(l.nombre, l.nombre_en),
       categoria: l.categoria,
       ubicacion: l.ubicacion,
       imagenUrl: l.imagenUrl || '',
@@ -481,11 +508,13 @@ export async function getAdminCommunityAlbumData(): Promise<{
       id: r.id,
       lugarId: r.lugarId,
       lugarNombre: r.lugar.nombre,
-      lugarNombreEn: r.lugar.nombre_en,
+      lugarNombreEn: resolveLugarNombreEn(r.lugar.nombre, r.lugar.nombre_en),
       lugarUbicacion: r.lugar.ubicacion,
       lugarCategoria: r.lugar.categoria,
       lugarCurrentCommunityPhoto: r.lugar.communityImageUrl,
       lugarCurrentCommunityAuthor: r.lugar.communityPhotoAuthor,
+      lugarCurrentCommunityShortTitle: r.lugar.communityPhotoShortTitle,
+      lugarCurrentCommunityShortTitleEn: r.lugar.communityPhotoShortTitleEn,
       userId: r.userId,
       username: r.username,
       instagramHandle: r.instagramHandle || null,
@@ -538,6 +567,8 @@ export async function setLugarCommunityPhoto(input: {
     }
 
     const oldUrl = existing.communityImageUrl;
+    const isNewOrReplacedPhoto = !oldUrl || oldUrl !== input.imageUrl;
+    const effectiveNombreEn = resolveLugarNombreEn(existing.nombre, existing.nombre_en);
 
     await prisma.lugar.update({
       where: { id: input.lugarId },
@@ -549,7 +580,7 @@ export async function setLugarCommunityPhoto(input: {
           input.shortTitle?.trim() || getShortPlaceTitle(existing.nombre, false),
         communityPhotoShortTitleEn:
           input.shortTitleEn?.trim() ||
-          getShortPlaceTitle(existing.nombre_en || existing.nombre, true),
+          getShortPlaceTitle(effectiveNombreEn || existing.nombre, true),
         communityPhotoPosition: input.position || 'center',
       },
     });
@@ -566,22 +597,24 @@ export async function setLugarCommunityPhoto(input: {
 
     invalidateLugares();
 
-    // Notificar por Web Push si el autor corresponde a un usuario registrado
-    try {
-      const matchedUser = await prisma.user.findFirst({
-        where: { username: { equals: cleanAuthor, mode: 'insensitive' } },
-        select: { id: true },
-      });
-      if (matchedUser) {
-        await sendCommunityPhotoApprovedNotification(
-          matchedUser.id,
-          existing.nombre,
-          existing.nombre_en,
-          existing.id
-        );
+    // Notificar por Web Push únicamente cuando se publica o reemplaza la foto (no al editar solo títulos)
+    if (isNewOrReplacedPhoto) {
+      try {
+        const matchedUser = await prisma.user.findFirst({
+          where: { username: { equals: cleanAuthor, mode: 'insensitive' } },
+          select: { id: true },
+        });
+        if (matchedUser) {
+          await sendCommunityPhotoApprovedNotification(
+            matchedUser.id,
+            existing.nombre,
+            effectiveNombreEn,
+            existing.id
+          );
+        }
+      } catch (pushErr) {
+        console.warn('Aviso push opcional (setLugarCommunityPhoto):', pushErr);
       }
-    } catch (pushErr) {
-      console.warn('Aviso push opcional (setLugarCommunityPhoto):', pushErr);
     }
 
     return { success: true };
@@ -658,16 +691,22 @@ export async function approvePhotoSubmission(input: {
     const finalInstagram = sanitizeInstagramHandle(
       input.instagramHandle !== undefined ? input.instagramHandle : submission.instagramHandle
     );
+    const effectiveNombreEn = resolveLugarNombreEn(
+      submission.lugar.nombre,
+      submission.lugar.nombre_en
+    );
     const finalShortEs =
       input.shortTitle?.trim() ||
       submission.shortTitle?.trim() ||
       getShortPlaceTitle(submission.lugar.nombre, false);
     const finalShortEn =
       input.shortTitleEn?.trim() ||
-      getShortPlaceTitle(submission.lugar.nombre_en || submission.lugar.nombre, true);
+      getShortPlaceTitle(effectiveNombreEn || submission.lugar.nombre, true);
     const finalPos = input.position || submission.position || 'center';
 
     const oldOfficialUrl = submission.lugar.communityImageUrl;
+    const isMetadataOnlyUpdate =
+      submission.status === 'APPROVED' && oldOfficialUrl === submission.imageUrl;
 
     await prisma.$transaction([
       prisma.lugar.update({
@@ -709,26 +748,28 @@ export async function approvePhotoSubmission(input: {
 
     invalidateLugares();
 
-    // Enviar notificación push al autor de la fotografía aprobada (si tiene suscripción activa)
-    try {
-      let targetUserId: string | null = submission.userId || null;
-      if (!targetUserId && finalAuthor) {
-        const matchedUser = await prisma.user.findFirst({
-          where: { username: { equals: finalAuthor, mode: 'insensitive' } },
-          select: { id: true },
-        });
-        targetUserId = matchedUser?.id || null;
+    // Enviar notificación push al autor únicamente cuando se aprueba/publica la foto (no al editar solo texto)
+    if (!isMetadataOnlyUpdate) {
+      try {
+        let targetUserId: string | null = submission.userId || null;
+        if (!targetUserId && finalAuthor) {
+          const matchedUser = await prisma.user.findFirst({
+            where: { username: { equals: finalAuthor, mode: 'insensitive' } },
+            select: { id: true },
+          });
+          targetUserId = matchedUser?.id || null;
+        }
+        if (targetUserId) {
+          await sendCommunityPhotoApprovedNotification(
+            targetUserId,
+            submission.lugar.nombre,
+            effectiveNombreEn,
+            submission.lugarId
+          );
+        }
+      } catch (pushErr) {
+        console.warn('Aviso push opcional (approvePhotoSubmission):', pushErr);
       }
-      if (targetUserId) {
-        await sendCommunityPhotoApprovedNotification(
-          targetUserId,
-          submission.lugar.nombre,
-          submission.lugar.nombre_en,
-          submission.lugarId
-        );
-      }
-    } catch (pushErr) {
-      console.warn('Aviso push opcional (approvePhotoSubmission):', pushErr);
     }
 
     return { success: true };

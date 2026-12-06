@@ -125,8 +125,14 @@ function SubirFotoComunidadContent() {
     [destinations, selectedLugarId]
   );
 
-  // Auto-sugerir nombre corto cuando cambia el lugar seleccionado
+  const lastAutoFilledKeyRef = useRef<string>('');
+
+  // Auto-sugerir nombre corto únicamente cuando cambia el destino elegido (nunca pisar edición manual)
   useEffect(() => {
+    const nextKey = selectedLugar ? `${selectedLugar.id}:${isEn ? 'en' : 'es'}` : '';
+    if (nextKey === lastAutoFilledKeyRef.current) return;
+    lastAutoFilledKeyRef.current = nextKey;
+
     if (selectedLugar) {
       setShortTitle(getShortPlaceTitle(selectedLugar.nombre, isEn));
     } else {

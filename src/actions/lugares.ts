@@ -30,9 +30,11 @@ const fetchCachedLugares = unstable_cache(
     }
 
     const orderMap = new Map<string, number>();
+    const mockByName = new Map<string, (typeof mockLugares)[number]>();
     mockLugares.forEach((l, index) => {
       orderMap.set(l.id, index);
       orderMap.set(l.nombre, index);
+      mockByName.set(l.nombre.trim().toLowerCase(), l);
     });
 
     const sortedLugares = lugares.sort((a, b) => {
@@ -41,21 +43,24 @@ const fetchCachedLugares = unstable_cache(
       return orderA - orderB;
     });
 
-    return sortedLugares.map(l => ({
-      ...l,
-      imagenUrl: l.imagenUrl || '',
-      grupo_variante: l.grupo_variante || undefined,
-      nombre_en: l.nombre_en || undefined,
-      descripcion_en: l.descripcion_en || undefined,
-      ubicacion_en: undefined,
-      communityImageUrl: l.communityImageUrl || null,
-      communityPhotoAuthor: l.communityPhotoAuthor || null,
-      communityPhotoShortTitle: l.communityPhotoShortTitle || null,
-      communityPhotoShortTitleEn: l.communityPhotoShortTitleEn || null,
-      communityPhotoPosition: l.communityPhotoPosition || 'center',
-    }));
+    return sortedLugares.map(l => {
+      const mockMatch = mockByName.get((l.nombre || '').trim().toLowerCase());
+      return {
+        ...l,
+        imagenUrl: l.imagenUrl || '',
+        grupo_variante: l.grupo_variante || undefined,
+        nombre_en: l.nombre_en || mockMatch?.nombre_en || undefined,
+        descripcion_en: l.descripcion_en || mockMatch?.descripcion_en || undefined,
+        ubicacion_en: undefined,
+        communityImageUrl: l.communityImageUrl || null,
+        communityPhotoAuthor: l.communityPhotoAuthor || null,
+        communityPhotoShortTitle: l.communityPhotoShortTitle || null,
+        communityPhotoShortTitleEn: l.communityPhotoShortTitleEn || null,
+        communityPhotoPosition: l.communityPhotoPosition || 'center',
+      };
+    });
   },
-  ['db-lugares-v6'],
+  ['db-lugares-v7'],
   { revalidate: 3600, tags: ['lugares'] }
 );
 
