@@ -33,6 +33,7 @@ import {
 } from '../../../../actions/communityAlbum';
 import { getShortPlaceTitle } from '../../../../utils/shortTitle';
 import PolaroidPhotoCropper, { PolaroidPhotoCropperHandle } from '../../../../components/PolaroidPhotoCropper';
+import { prepareUploadImage } from '../../../../utils/prepareUploadImage';
 
 function InstagramIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
   return (
@@ -185,19 +186,31 @@ export default function AdminCommunityAlbumPage() {
     setModalPosition((lugar.communityPhotoPosition as 'top' | 'center' | 'bottom') || 'center');
   };
 
-  const handleModalFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Por favor selecciona una imagen válida (JPG, PNG, WebP).');
-      return;
-    }
-    if (modalLocalPreview && modalLocalPreview.startsWith('blob:')) {
-      URL.revokeObjectURL(modalLocalPreview);
-    }
-    setModalLocalFile(file);
-    setModalLocalPreview(URL.createObjectURL(file));
+  const handleModalFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     if (modalFileRef.current) modalFileRef.current.value = '';
+
+    const toastId = toast.loading('Preparando fotografía...');
+    try {
+      const { result, error } = await prepareUploadImage(rawFile, false);
+      toast.dismiss(toastId);
+      if (error || !result) {
+        toast.error(error || 'No se pudo procesar la fotografía seleccionada.');
+        return;
+      }
+      if (modalLocalPreview && modalLocalPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(modalLocalPreview);
+      }
+      setModalLocalFile(result.file);
+      setModalLocalPreview(result.previewUrl);
+      if (result.wasConvertedFromHeic) {
+        toast.success('✨ Foto HEIC convertida a JPEG automáticamente.');
+      }
+    } catch {
+      toast.dismiss(toastId);
+      toast.error('Error preparando la fotografía.');
+    }
   };
 
   const handleSaveLugarPhoto = async () => {
@@ -918,7 +931,7 @@ export default function AdminCommunityAlbumPage() {
                   <input
                     ref={modalFileRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/*,.heic,.heif"
                     onChange={handleModalFileSelect}
                     className="hidden"
                   />

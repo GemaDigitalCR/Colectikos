@@ -32,6 +32,7 @@ import {
   CommunityPhotoSubmissionDTO,
 } from '../../../../actions/communityAlbum';
 import PolaroidPhotoCropper, { PolaroidPhotoCropperHandle } from '../../../../components/PolaroidPhotoCropper';
+import { prepareUploadImage } from '../../../../utils/prepareUploadImage';
 
 function InstagramIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
   return (
@@ -83,6 +84,7 @@ function SubirFotoComunidadContent() {
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isPreparingPhoto, setIsPreparingPhoto] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedSuccess, setSubmittedSuccess] = useState<boolean>(false);
 
@@ -168,32 +170,50 @@ function SubirFotoComunidadContent() {
     );
   }, [destinations, placeSearch]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error(isEn ? 'Please select a valid image file (JPG, PNG, WebP).' : 'Por favor selecciona una imagen válida (JPG, PNG, WebP).');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error(isEn ? 'Image must be smaller than 10 MB.' : 'La fotografía debe pesar menos de 10 MB.');
-      return;
-    }
-
-    setSelectedFile(file);
+    setIsPreparingPhoto(true);
     setSubmittedSuccess(false);
-    if (previewUrl && previewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
+    try {
+      const { result, error } = await prepareUploadImage(rawFile, isEn);
+      if (error || !result) {
+        toast.error(
+          error ||
+            (isEn
+              ? 'Could not process this image. Please pick a JPG or PNG photo.'
+              : 'No pudimos procesar esta foto. Por favor intentá con una foto JPG o PNG.'),
+          { duration: 6000 }
+        );
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
 
-    // En móvil, hacer scroll suave al recortador Polaroid para que el usuario encuadre de inmediato
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      setTimeout(() => {
-        previewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 150);
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
+
+      setSelectedFile(result.file);
+      setPreviewUrl(result.previewUrl);
+
+      if (result.wasConvertedFromHeic) {
+        toast.success(
+          isEn
+            ? '✨ HEIC photo automatically converted and ready to crop!'
+            : '✨ ¡Foto HEIC convertida automáticamente y lista para encuadrar!',
+          { duration: 3500 }
+        );
+      }
+
+      // En móvil, hacer scroll suave al recortador Polaroid para que el usuario encuadre de inmediato
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setTimeout(() => {
+          previewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 180);
+      }
+    } finally {
+      setIsPreparingPhoto(false);
     }
   };
 
@@ -222,12 +242,28 @@ function SubirFotoComunidadContent() {
       // 1. Recortar a formato exacto 3:4 (900x1200) y comprimir (~200KB) según el encuadre elegido
       let fileToUpload: File = selectedFile;
       if (cropperRef.current) {
-        const cropped = await cropperRef.current.exportCroppedFile(
-          shortTitle.trim() || selectedLugar?.nombre || 'colectikos-photo'
-        );
-        if (cropped) {
-          fileToUpload = cropped;
+        try {
+          const cropped = await cropperRef.current.exportCroppedFile(
+            shortTitle.trim() || selectedLugar?.nombre || 'colectikos-photo'
+          );
+          if (cropped) {
+            fileToUpload = cropped;
+          }
+        } catch (cropErr) {
+          console.warn('No se pudo recortar en canvas, usando archivo normalizado:', cropErr);
         }
+      }
+
+      // Guardia contra el límite de 4.5 MB de Vercel Serverless
+      if (fileToUpload.size > 4 * 1024 * 1024) {
+        toast.error(
+          isEn
+            ? 'The photo is too large to upload directly. Please wait for the Polaroid preview to load or pick a smaller photo.'
+            : 'La fotografía es muy pesada para subirse directa. Esperá a que cargue la vista previa Polaroid o probá otra foto.',
+          { duration: 6000 }
+        );
+        setIsSubmitting(false);
+        return;
       }
 
       // 2. Subir archivo recortado y optimizado al repositorio temporal en Vercel Blob
@@ -272,9 +308,19 @@ function SubirFotoComunidadContent() {
       setNote('');
       if (fileInputRef.current) fileInputRef.current.value = '';
       await loadMySubmissions(username.trim());
-    } catch (err) {
-      console.error(err);
-      toast.error(isEn ? 'Unexpected error sending photo.' : 'Error inesperado enviando la fotografía.');
+    } catch (err: unknown) {
+      console.error('Error enviando foto de comunidad:', err);
+      const rawMsg = err instanceof Error ? err.message : '';
+      const isPayloadLimit = /413|body exceeded|too large/i.test(rawMsg);
+      toast.error(
+        isPayloadLimit
+          ? isEn
+            ? 'The photo file is too large. Please try choosing it again so it compresses properly.'
+            : 'La foto era demasiado pesada. Volvé a seleccionarla para comprimirla automáticamente.'
+          : isEn
+          ? 'Could not send photo. Please check your connection and try again.'
+          : 'No pudimos enviar la fotografía. Revisá tu conexión e intentá de nuevo.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -523,28 +569,31 @@ function SubirFotoComunidadContent() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 onChange={handleFileChange}
                 className="hidden"
               />
 
               <button
                 type="button"
+                disabled={isPreparingPhoto}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-6 px-4 rounded-2xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/40 hover:bg-emerald-50 transition-colors flex flex-col items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-6 px-4 rounded-2xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/40 hover:bg-emerald-50 disabled:opacity-65 transition-colors flex flex-col items-center justify-center gap-2 cursor-pointer"
               >
                 <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-inner">
-                  <ImagePlus size={24} />
+                  {isPreparingPhoto ? <Loader2 size={24} className="animate-spin" /> : <ImagePlus size={24} />}
                 </div>
                 <span className="text-sm font-extrabold text-stone-800">
-                  {selectedFile
+                  {isPreparingPhoto
+                    ? (isEn ? 'Preparing your photo (HEIC/HD support)...' : 'Preparando tu fotografía (compatible con HEIC/HD)...')
+                    : selectedFile
                     ? selectedFile.name
                     : (isEn ? 'Tap to choose a photo from your device' : 'Toca aquí para elegir una foto de tu celular o compu')}
                 </span>
                 <span className="text-xs text-stone-500">
                   {isEn
-                    ? 'JPG, PNG or WebP · Drag & zoom inside the Polaroid to crop 3:4!'
-                    : 'JPG, PNG o WebP · ¡Si es horizontal podés arrastrar y hacer zoom en la Polaroid!'}
+                    ? 'JPG, PNG, WebP or HEIC · Drag & zoom inside the Polaroid to crop 3:4!'
+                    : 'JPG, PNG, WebP o HEIC · ¡Si es horizontal podés arrastrar y hacer zoom en la Polaroid!'}
                 </span>
               </button>
             </div>
@@ -593,7 +642,7 @@ function SubirFotoComunidadContent() {
             {/* Botón Enviar */}
             <button
               type="submit"
-              disabled={isSubmitting || !selectedLugarId || !selectedFile || !username.trim()}
+              disabled={isSubmitting || isPreparingPhoto || !selectedLugarId || !selectedFile || !username.trim()}
               className="w-full py-3.5 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-600 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-black text-sm sm:text-base shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (

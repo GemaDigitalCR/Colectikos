@@ -47,6 +47,7 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
     const imgRef = useRef<HTMLImageElement | null>(null);
 
     const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
+    const [loadError, setLoadError] = useState<boolean>(false);
     const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 240, h: 320 });
 
     // panX, panY en rango normalizado [-1, 1] para ser 100% independiente del tamaño de pantalla
@@ -68,6 +69,7 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
       setPanY(0);
       setZoom(1);
       setNaturalSize(null);
+      setLoadError(false);
     }, [imageSrc]);
 
     // Medir el tamaño real del recuadro 3:4
@@ -159,20 +161,33 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
       ref,
       () => ({
         exportCroppedFile: async (baseFileName = 'polaroid') => {
-          if (!imageSrc) return null;
+          if (!imageSrc || loadError) return null;
 
-          // Cargar imagen para dibujo seguro en canvas
-          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          // Cargar imagen para dibujo seguro en canvas (sin crossOrigin en blob:/data: para evitar fallos en Android)
+          const isRemoteUrl = /^https?:\/\//i.test(imageSrc);
+          const img = await new Promise<HTMLImageElement | null>((resolve) => {
             if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
               resolve(imgRef.current);
               return;
             }
             const loader = new window.Image();
-            loader.crossOrigin = 'anonymous';
-            loader.onload = () => resolve(loader);
-            loader.onerror = reject;
+            if (isRemoteUrl) {
+              loader.crossOrigin = 'anonymous';
+            }
+            loader.onload = () => {
+              if (loader.naturalWidth > 0 && loader.naturalHeight > 0) {
+                resolve(loader);
+              } else {
+                resolve(null);
+              }
+            };
+            loader.onerror = () => resolve(null);
             loader.src = imageSrc;
           });
+
+          if (!img || img.naturalWidth === 0 || img.naturalHeight === 0) {
+            return null;
+          }
 
           const natW = img.naturalWidth;
           const natH = img.naturalHeight;
@@ -219,7 +234,7 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
           return new File([blob], `${safeName}-3x4.jpg`, { type: 'image/jpeg' });
         },
       }),
-      [imageSrc, zoom, panX, panY]
+      [imageSrc, loadError, zoom, panX, panY]
     );
 
     return (
@@ -249,19 +264,24 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
                 : 'flex items-center justify-center'
             }`}
           >
-            {imageSrc ? (
+            {imageSrc && !loadError ? (
               <>
                 <img
                   ref={imgRef}
                   src={imageSrc}
                   alt="Crop preview"
                   draggable={false}
-                  crossOrigin="anonymous"
+                  crossOrigin={/^https?:\/\//i.test(imageSrc) ? 'anonymous' : undefined}
                   onLoad={(e) => {
                     const el = e.currentTarget;
                     if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+                      setLoadError(false);
                       setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
                     }
+                  }}
+                  onError={() => {
+                    setLoadError(true);
+                    setNaturalSize(null);
                   }}
                   style={{
                     position: 'absolute',
@@ -307,10 +327,14 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
               <div className="text-center p-5 text-stone-400 flex flex-col items-center gap-2">
                 <Camera size={32} className="opacity-50" />
                 <p className="text-xs font-bold leading-snug">
-                  {emptyPlaceholder ||
-                    (isEnglish
-                      ? 'Your photo will appear here in 3:4 postcard format'
-                      : 'Tu foto aparecerá aquí con dimensiones exactas de postal (3:4)')}
+                  {loadError
+                    ? isEnglish
+                      ? 'Could not preview this photo format on your device. Please pick a JPG or PNG photo.'
+                      : 'No pudimos previsualizar este formato en tu dispositivo. Probá seleccionando una foto JPG o PNG.'
+                    : emptyPlaceholder ||
+                      (isEnglish
+                        ? 'Your photo will appear here in 3:4 postcard format'
+                        : 'Tu foto aparecerá aquí con dimensiones exactas de postal (3:4)')}
                 </p>
               </div>
             )}
