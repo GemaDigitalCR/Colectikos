@@ -74,6 +74,7 @@ import DailyAllyModal from "../../components/DailyAllyModal";
 import ProfileReminderToast from "../../components/ProfileReminderToast";
 import CommunityLikesToast from "../../components/CommunityLikesToast";
 import CommunityPhotoApprovedToast from "../../components/CommunityPhotoApprovedToast";
+import Wrapped2026PromoModal from "../../components/Wrapped2026PromoModal";
 import { getDbLugares } from "../../actions/lugares";
 import { LugaresProvider } from "../../context/LugaresContext";
 
@@ -169,6 +170,7 @@ export default async function RootLayout({
                 <ProgressProvider>
                 <Navbar dict={dict.navbar} dictLevels={dict.levels} />
               <InstallBanner />
+              <Wrapped2026PromoModal />
               <WelcomeModal />
               <PassportRaffleModal />
               <SocialFollowModal />

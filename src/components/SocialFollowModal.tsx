@@ -12,8 +12,10 @@ export default function SocialFollowModal() {
   const isEnglish = params?.lang === 'en';
 
   useEffect(() => {
-    // No mostrar dentro de pantallas de juego activo para no interrumpir al usuario
+    // No mostrar dentro de login/registro, Wrapped 2026 o pantallas de juego activo para no interrumpir al usuario
     if (
+      pathname?.includes('/login') ||
+      pathname?.includes('/sign-up') ||
       pathname?.includes('/community/crucetiko') ||
       pathname?.includes('/community/crucetikas') ||
       pathname?.includes('/community/sopitika') ||
@@ -37,10 +39,13 @@ export default function SocialFollowModal() {
     }
 
     // Esperar un momento agradable tras cargar la página para no colisionar con la carga inicial
-    // Si está en la página principal, dar margen al WelcomeModal
+    // Si está en la página principal, dar margen al Wrapped2026PromoModal / WelcomeModal
     const delay = pathname === '/' || pathname === '/es' || pathname === '/en' ? 2400 : 1200;
 
     const timer = setTimeout(() => {
+      if (!forceShow && document.querySelector('[aria-modal="true"]')) {
+        return;
+      }
       setIsOpen(true);
     }, delay);
 
