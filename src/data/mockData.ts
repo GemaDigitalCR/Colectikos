@@ -438,6 +438,17 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Parques Nacionales/Postales-parques-nacionales-tortuguero.png"
   },
   {
+    "id": "121",
+    "nombre": "Parque Nacional Isla del Coco",
+    "nombre_en": "Cocos Island National Park",
+    "categoria": "PARQUE_NACIONAL",
+    "descripcion": "Patrimonio Mundial de la UNESCO en el Pacífico, famoso mundialmente por su biodiversidad marina y legendarios tesoros.",
+    "descripcion_en": "UNESCO World Heritage site in the Pacific, world-famous for its marine biodiversity and legendary treasures.",
+    "ubicacion": "Océano Pacífico, Puntarenas",
+    "ubicacion_en": "Pacific Ocean, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Parques Nacionales/Postales-parques-nacionales-isla-del-coco.png"
+  },
+  {
     "id": "37",
     "nombre": "Playa Manuel Antonio",
     "nombre_en": "Manuel Antonio Beach",
@@ -702,6 +713,17 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-penca.png"
   },
   {
+    "id": "122",
+    "nombre": "Playa Esterillos Oeste",
+    "nombre_en": "Esterillos Oeste Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Amplia playa del Pacífico Central famosa por su emblemática escultura de la Sirena, pozas en marea baja y excelentes olas para surfear.",
+    "descripcion_en": "Wide Central Pacific beach famous for its iconic Mermaid statue, low-tide natural pools, and great surfing waves.",
+    "ubicacion": "Parrita, Puntarenas",
+    "ubicacion_en": "Parrita, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-esterillos-oeste.png"
+  },
+  {
     "id": "57",
     "nombre": "Catarata La Fortuna",
     "nombre_en": "La Fortuna Waterfall",
@@ -955,6 +977,17 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-sixaola.png"
   },
   {
+    "id": "123",
+    "nombre": "Catarata Río Agrio",
+    "nombre_en": "Río Agrio Waterfall",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Espectacular caída de agua de minerales volcánicos y puente rodeado de bosque nuboso en Bajos del Toro.",
+    "descripcion_en": "Spectacular volcanic mineral waterfall and scenic footbridge surrounded by cloud forest in Bajos del Toro.",
+    "ubicacion": "Bajos del Toro, Alajuela",
+    "ubicacion_en": "Bajos del Toro, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-rio-agrio.png"
+  },
+  {
     "id": "76",
     "nombre": "Laguna Hule",
     "nombre_en": "Hule Lagoon",
@@ -1184,6 +1217,39 @@ export const mockLugares: Lugar[] = [
     "ubicacion": "Mata Redonda, San José",
     "ubicacion_en": "Mata Redonda, San Jose",
     "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-estadio-nacional.png"
+  },
+  {
+    "id": "118",
+    "nombre": "Iglesia de Orosi",
+    "nombre_en": "Orosi Church",
+    "categoria": "CIUDAD_Y_CULTURA",
+    "descripcion": "La iglesia colonial en uso más antigua de Costa Rica, construida en adobe en 1743 en el corazón del Valle de Orosi.",
+    "descripcion_en": "Costa Rica's oldest colonial church still in use, built of adobe in 1743 in the heart of the Orosi Valley.",
+    "ubicacion": "Orosi, Cartago",
+    "ubicacion_en": "Orosi, Cartago",
+    "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-iglesia-de-orosi.png"
+  },
+  {
+    "id": "119",
+    "nombre": "Museo de Cultura Popular",
+    "nombre_en": "Popular Culture Museum",
+    "categoria": "CIUDAD_Y_CULTURA",
+    "descripcion": "Casa tradicional de bahareque que resguarda las costumbres, gastronomía y memoria campesina de la Costa Rica de antaño.",
+    "descripcion_en": "Traditional bahareque house preserving the customs, cuisine, and rural heritage of historic Costa Rica.",
+    "ubicacion": "Barva, Heredia",
+    "ubicacion_en": "Barva, Heredia",
+    "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-museo-de-cultura-popular-heredia.png"
+  },
+  {
+    "id": "120",
+    "nombre": "Mercado Central de Alajuela",
+    "nombre_en": "Alajuela Central Market",
+    "categoria": "CIUDAD_Y_CULTURA",
+    "descripcion": "Vibrante punto de encuentro alajuelense lleno de tradición, frutas frescas, sodas típicas y sabores de siempre.",
+    "descripcion_en": "Vibrant Alajuela gathering spot filled with tradition, fresh produce, local sodas, and timeless flavors.",
+    "ubicacion": "Alajuela Centro, Alajuela",
+    "ubicacion_en": "Downtown Alajuela, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-mercado-central-de-alajuela.png"
   },
   {
     "id": "95",
