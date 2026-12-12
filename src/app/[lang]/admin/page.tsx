@@ -21,6 +21,8 @@ const PATH_LABELS: Record<string, string> = {
   "/community/parejitikas": "Juego Parejitikas (Memoria)",
   "/community/preguntikas": "Juego Preguntikas (Trivia)",
   "/community/rankings": "Rankings Globales",
+  "/community/subir-foto": "Subir Foto (Álbum Comunidad)",
+  "/2026": "Resumen Viajero 2026 (Wrapped)",
   "/profile": "Pasaporte del Explorador",
   "/login": "Pantalla de Ingreso / Registro",
   "/contact": "Contacto y Soporte",
@@ -212,9 +214,9 @@ export default async function AdminDashboard() {
     };
   });
 
-  // 3. Métricas de Pantallas y Tráfico Real (PageViewLog)
+  // 3. Métricas de Pantallas y Tráfico Real (PageViewLog, excluyendo /login, /sign-up y /admin)
   let topScreensData: { path: string; count: number; count_week: number }[] = [];
-  let deviceCounts: { device: string; count: number }[] = [];
+  let deviceCounts: { device: string; count: number; unique_users?: number }[] = [];
   let totalPageViews = 0;
 
   try {
@@ -223,6 +225,8 @@ export default async function AdminDashboard() {
              COUNT(*)::int as count,
              COUNT(CASE WHEN "createdAt" >= NOW() - INTERVAL '7 days' THEN 1 END)::int as count_week
       FROM "PageViewLog"
+      WHERE "path" NOT IN ('/login', '/sign-up', '/sso-callback')
+        AND "path" NOT LIKE '/admin%'
       GROUP BY "path"
       ORDER BY count DESC
       LIMIT 10
@@ -230,15 +234,22 @@ export default async function AdminDashboard() {
     topScreensData = rawViews || [];
 
     const rawDevices = await prisma.$queryRawUnsafe<any[]>(`
-      SELECT COALESCE("device", 'Mobile') as device, COUNT(*)::int as count
+      SELECT COALESCE("device", 'Mobile') as device,
+             COUNT(*)::int as count,
+             COUNT(DISTINCT "userId")::int as unique_users
       FROM "PageViewLog"
+      WHERE "path" NOT IN ('/login', '/sign-up', '/sso-callback')
+        AND "path" NOT LIKE '/admin%'
       GROUP BY "device"
       ORDER BY count DESC
     `);
     deviceCounts = rawDevices || [];
 
     const totalViewsRes = await prisma.$queryRawUnsafe<any[]>(`
-      SELECT COUNT(*)::int as total FROM "PageViewLog"
+      SELECT COUNT(*)::int as total
+      FROM "PageViewLog"
+      WHERE "path" NOT IN ('/login', '/sign-up', '/sso-callback')
+        AND "path" NOT LIKE '/admin%'
     `);
     totalPageViews = totalViewsRes[0]?.total || 0;
   } catch (e) {
@@ -632,7 +643,7 @@ export default async function AdminDashboard() {
                     Dispositivos de Entrada
                   </h2>
                   <p className="text-xs text-stone-400 mt-0.5">
-                    ¿Cómo acceden tus exploradores?
+                    Visitas reales dentro de la app (sin bots ni /login)
                   </p>
                 </div>
                 <Smartphone className="text-blue-600" size={20} />
@@ -647,7 +658,7 @@ export default async function AdminDashboard() {
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold text-stone-500">
-                        {mobileCount.toLocaleString("es-CR")} usuarios
+                        {mobileCount.toLocaleString("es-CR")} visitas
                       </span>
                       <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
                         {mobilePct}%
@@ -667,7 +678,7 @@ export default async function AdminDashboard() {
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold text-stone-500">
-                        {desktopCount.toLocaleString("es-CR")} usuarios
+                        {desktopCount.toLocaleString("es-CR")} visitas
                       </span>
                       <span className="text-xs font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
                         {desktopPct}%
@@ -687,7 +698,7 @@ export default async function AdminDashboard() {
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold text-stone-500">
-                        {tabletCount.toLocaleString("es-CR")} usuarios
+                        {tabletCount.toLocaleString("es-CR")} visitas
                       </span>
                       <span className="text-xs font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
                         {tabletPct}%
