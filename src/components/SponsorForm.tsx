@@ -5,6 +5,14 @@ import Image from 'next/image';
 import { UploadCloud, CheckCircle2, AlertCircle, X, Loader2, Sparkles, Image as ImageIcon, Compass, Search, Plus, MapPin } from 'lucide-react';
 import { uploadSponsorImage, saveSponsor, SponsorInput } from '../actions/sponsors';
 import { resolveLugarImageUrl } from '../utils/postcardImages';
+import { getProvincesForLugar } from '../utils/getLugares';
+
+function normalizeSearchText(value?: string | null): string {
+  return (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 interface ImageSlotState {
   file: File | null;
@@ -113,21 +121,28 @@ export default function SponsorForm({ initialData, availableLugares = [], onSucc
 
   // Destinos para mostrar en el selector (filtrados y excluyendo los ya seleccionados)
   const filteredAvailableLugares = useMemo(() => {
-    const query = destinationSearch.trim().toLowerCase();
+    const query = normalizeSearchText(destinationSearch.trim());
+    const normalizedProvinceFilter = normalizeSearchText(destinationProvinceFilter).toUpperCase();
 
     return availableLugares.filter((lugar) => {
       if (selectedLugarIds.includes(lugar.id)) return false;
 
       if (destinationProvinceFilter !== 'TODAS') {
-        const ubi = (lugar.ubicacion || '').toUpperCase();
-        if (!ubi.includes(destinationProvinceFilter)) return false;
+        const matchedProvinces = getProvincesForLugar(lugar.id, availableLugares);
+        const ubiNormalized = normalizeSearchText(lugar.ubicacion).toUpperCase();
+        const nameNormalized = normalizeSearchText(lugar.nombre).toUpperCase();
+        const matchesProvince =
+          matchedProvinces.includes(normalizedProvinceFilter) ||
+          ubiNormalized.includes(normalizedProvinceFilter) ||
+          nameNormalized.includes(normalizedProvinceFilter);
+        if (!matchesProvince) return false;
       }
 
       if (query) {
-        const nameMatch = (lugar.nombre || '').toLowerCase().includes(query);
-        const nameEnMatch = (lugar.nombre_en || '').toLowerCase().includes(query);
-        const catMatch = (lugar.categoria || '').toLowerCase().includes(query);
-        const locMatch = (lugar.ubicacion || '').toLowerCase().includes(query);
+        const nameMatch = normalizeSearchText(lugar.nombre).includes(query);
+        const nameEnMatch = normalizeSearchText(lugar.nombre_en).includes(query);
+        const catMatch = normalizeSearchText(lugar.categoria).includes(query);
+        const locMatch = normalizeSearchText(lugar.ubicacion).includes(query);
         return nameMatch || nameEnMatch || catMatch || locMatch;
       }
 
