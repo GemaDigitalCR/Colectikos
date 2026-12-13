@@ -26,7 +26,6 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
-import { syncWrapped2026Postcards } from '../actions/progress';
 import Wrapped2026Card from './Wrapped2026Card';
 import {
   COSTA_RICA_PROVINCES,
@@ -98,7 +97,7 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
   const isEn = lang === 'en';
   const searchParams = useSearchParams();
   const { user, isLoaded: clerkLoaded, isSignedIn } = useUser();
-  const { completedPlaces, userProfile } = useProgress();
+  const { userProfile } = useProgress();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [hydratedSelection, setHydratedSelection] = useState<boolean>(false);
@@ -113,15 +112,12 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
   const [acceptedTerms, setAcceptedTerms] = useState<boolean>(true);
 
-  // Estado de guardado post-registro y exportación 1080x1920
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
-  const [syncedCount, setSyncedCount] = useState<number | null>(null);
+  // Estado de exportación 1080x1920 (experiencia 100% independiente del álbum principal)
   const [isGeneratingPng, setIsGeneratingPng] = useState<boolean>(false);
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [generatedDataUrl, setGeneratedDataUrl] = useState<string | null>(null);
   const [showSaveFallbackModal, setShowSaveFallbackModal] = useState<boolean>(false);
 
-  const syncedSignatureRef = useRef<string>('');
   const confettiFiredRef = useRef<boolean>(false);
 
   // Mapa rápido de IDs válidos
@@ -215,12 +211,12 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
     [stats.level, isEn, userGender]
   );
 
-  // 3. Al desbloquear (usuario autenticado en Paso 2/3): celebrar + sincronizar postales sin duplicar
+  // 3. Al desbloquear la tarjeta HD (usuario autenticado en Paso 2/3): celebrar con confeti
+  // (El Wrapped 2026 es independiente y NO desbloquea postales en el álbum principal)
   useEffect(() => {
     if (!hydratedSelection || !clerkLoaded || !isSignedIn || !user?.id) return;
     if (step !== 'result') return;
 
-    // Confetti de celebración (1 vez por sesión de desbloqueo)
     if (!confettiFiredRef.current) {
       confettiFiredRef.current = true;
       try {
@@ -232,56 +228,7 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
         });
       } catch {}
     }
-
-    if (selectedIds.length === 0) return;
-
-    const signature = `${user.id}:${[...selectedIds].sort().join(',')}`;
-    if (syncedSignatureRef.current === signature) return;
-    syncedSignatureRef.current = signature;
-
-    let cancelled = false;
-    const runSync = async () => {
-      setIsSyncing(true);
-      try {
-        const res = await syncWrapped2026Postcards(
-          selectedIds,
-          displayUsername || undefined,
-          user.id
-        );
-        if (cancelled) return;
-
-        if (res.success) {
-          setSyncedCount(res.savedCount);
-
-          // Actualizar también caché local del pasaporte para que al entrar a "/" ya salgan marcadas
-          try {
-            const rawLocal = localStorage.getItem('colectikos_progress');
-            const parsedLocal: string[] = rawLocal ? JSON.parse(rawLocal) : [];
-            const merged = Array.from(new Set([...parsedLocal, ...res.validLugarIds]));
-            localStorage.setItem('colectikos_progress', JSON.stringify(merged));
-          } catch {}
-
-          if (res.savedCount > 0) {
-            toast.success(
-              isEn
-                ? `🎉 ${res.savedCount} postcard${res.savedCount === 1 ? '' : 's'} saved to your Colectikos Passport!`
-                : `🎉 ¡${res.savedCount} postal${res.savedCount === 1 ? '' : 'es'} guardada${res.savedCount === 1 ? '' : 's'} en tu Pasaporte Colectikos!`,
-              { duration: 5000 }
-            );
-          }
-        }
-      } catch (e) {
-        console.error('Error syncing 2026 wrapped postcards:', e);
-      } finally {
-        if (!cancelled) setIsSyncing(false);
-      }
-    };
-
-    void runSync();
-    return () => {
-      cancelled = true;
-    };
-  }, [hydratedSelection, clerkLoaded, isSignedIn, user?.id, step, selectedIds, displayUsername, isEn]);
+  }, [hydratedSelection, clerkLoaded, isSignedIn, user?.id, step]);
 
   // Destinos icónicos (top 24 ordenados)
   const iconicLugares = useMemo(() => {
@@ -330,17 +277,6 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   }, []);
-
-  const handleImportSavedPassport = () => {
-    const validCompleted = completedPlaces.filter((id) => validIdSet.has(id));
-    if (validCompleted.length === 0) return;
-    setSelectedIds((prev) => Array.from(new Set([...prev, ...validCompleted])));
-    toast.success(
-      isEn
-        ? `Imported ${validCompleted.length} places from your Passport!`
-        : `¡Se cargaron tus ${validCompleted.length} destinos del Pasaporte!`
-    );
-  };
 
   const handleGoToResult = () => {
     setStep('result');
@@ -546,24 +482,6 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                 ? 'Tap the places you visited this year and unlock your Traveler Level card for Stories & TikTok.'
                 : 'Marcá los lugares que visitaste este año y descubrí tu nivel viajero'}
             </p>
-
-            {/* Atajo para usuarios que ya tienen postales en su Pasaporte */}
-            {isSignedIn && completedPlaces.length > 0 && (
-              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleImportSavedPassport}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold transition-colors cursor-pointer"
-                >
-                  <Sparkles size={13} />
-                  <span>
-                    {isEn
-                      ? `Import my ${completedPlaces.length} saved Passport places`
-                      : `Cargar mis ${completedPlaces.length} postales ya guardadas`}
-                  </span>
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Buscador rápido + Filtros por Provincia */}
@@ -830,25 +748,8 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
 
             {isUnlocked && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold">
-                {isSyncing ? (
-                  <>
-                    <Loader2 size={12} className="animate-spin" />
-                    <span>{isEn ? 'Saving postcards...' : 'Guardando postales...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={12} />
-                    <span>
-                      {syncedCount && syncedCount > 0
-                        ? isEn
-                          ? `${syncedCount} saved to Passport`
-                          : `${syncedCount} guardadas en tu Pasaporte`
-                        : isEn
-                        ? 'Card Unlocked!'
-                        : '¡Tarjeta Desbloqueada!'}
-                    </span>
-                  </>
-                )}
+                <CheckCircle2 size={12} />
+                <span>{isEn ? 'HD Card Unlocked!' : '¡Tarjeta HD Desbloqueada!'}</span>
               </span>
             )}
           </div>
@@ -924,8 +825,8 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                       </h3>
                       <p className="text-xs text-emerald-100/85 mt-0.5 leading-relaxed">
                         {isEn
-                          ? 'Create your free account to download it without blur, share to Stories/TikTok, and save your postcards.'
-                          : 'Creá tu cuenta gratis para descargarla sin desenfoque, subirla a tus Stories/TikTok y guardar tus postales.'}
+                          ? 'Create your free account to download it without blur, share it on Stories/TikTok, and start your Colectikos album.'
+                          : 'Creá tu cuenta gratis para descargarla sin desenfoque, subirla a tus Stories/TikTok y empezar tu álbum en Colectikos.'}
                       </p>
                     </div>
                   </div>
@@ -941,8 +842,8 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                     <Sparkles size={18} />
                     <span>
                       {isEn
-                        ? 'Sign up free to download your card & save postcards'
-                        : 'Registrate gratis para descargar tu tarjeta y guardar tus postales'}
+                        ? 'Sign up free to download your HD 2026 card'
+                        : 'Registrate gratis para descargar tu tarjeta HD 2026'}
                     </span>
                   </button>
 
@@ -1024,7 +925,7 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                     </button>
                   )}
 
-                  {/* Botón secundario: Ir a mi Pasaporte en Colectikos */}
+                  {/* Botón secundario: Invitación a explorar el Álbum Colectikos */}
                   <Link
                     href={passportHref}
                     className="w-full py-3.5 px-5 rounded-2xl bg-white/10 hover:bg-white/16 border border-white/25 text-white font-extrabold text-sm transition-all flex items-center justify-center gap-2"
@@ -1032,8 +933,8 @@ export default function Resumen2026Client({ lugares, lang }: Resumen2026ClientPr
                     <Compass size={17} className="text-amber-300" />
                     <span>
                       {isEn
-                        ? 'Go to My Colectikos Passport'
-                        : 'Ir a mi Pasaporte en Colectikos'}
+                        ? 'Explore & Collect in Colectikos'
+                        : 'Explorar el Álbum Colectikos'}
                     </span>
                     <ArrowRight size={16} />
                   </Link>

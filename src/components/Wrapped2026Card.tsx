@@ -236,8 +236,8 @@ export default function Wrapped2026Card({
 
             <p className="text-xs text-white/90 font-medium mt-1.5 max-w-[250px] leading-relaxed">
               {isEn
-                ? 'Sign up free in 20 seconds to unlock your 1080×1920 Stories card & save your postcards.'
-                : 'Registrate gratis en 20 segundos para desbloquear tu tarjeta 1080×1920 y guardar tus postales.'}
+                ? 'Sign up free in 20 seconds to unlock & download your 1080×1920 Stories card.'
+                : 'Registrate gratis en 20 segundos para desbloquear y descargar tu tarjeta 1080×1920.'}
             </p>
 
             {onUnlockClick && (
