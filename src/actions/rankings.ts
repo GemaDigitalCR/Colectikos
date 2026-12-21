@@ -24,6 +24,16 @@ function checkIsFounder(createdAt?: Date | string | null): boolean {
   return new Date(createdAt) < FOUNDER_CUTOFF;
 }
 
+function getEffectiveCurrentStreak(currentStreak: number, lastLoginDate?: Date | string | null): number {
+  if (!currentStreak || currentStreak <= 0) return 0;
+  if (!lastLoginDate) return 0;
+  const now = new Date();
+  const todayCR = getCRDate(now).toISOString().split('T')[0];
+  const yesterdayCR = getCRDate(new Date(now.getTime() - 24 * 60 * 60 * 1000)).toISOString().split('T')[0];
+  const lastCR = getCRDate(new Date(lastLoginDate)).toISOString().split('T')[0];
+  return lastCR === todayCR || lastCR === yesterdayCR ? currentStreak : 0;
+}
+
 function getCurrentCRPeriodName(): { es: string; en: string } {
   const monthsEs = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -60,6 +70,7 @@ export async function getGlobalXPRanking(
         u."avatarUrl", 
         u.level, 
         u."currentStreak", 
+        u."lastLoginDate",
         u."provinciaResidencia" as provincia,
         u."createdAt",
         COALESCE(SUM(l."xpAwarded"), 0)::int as score
@@ -76,7 +87,7 @@ export async function getGlobalXPRanking(
       username: u.username,
       avatarUrl: u.avatarUrl,
       level: u.level,
-      currentStreak: u.currentStreak,
+      currentStreak: getEffectiveCurrentStreak(u.currentStreak, u.lastLoginDate),
       score: Number(u.score),
       rank: i + 1,
       isFounder: checkIsFounder(u.createdAt)
@@ -164,7 +175,7 @@ export async function getGlobalXPRanking(
     where: userWhere,
     orderBy: { xp: 'desc' },
     take: 10,
-    select: { id: true, username: true, avatarUrl: true, level: true, currentStreak: true, xp: true, createdAt: true, provinciaResidencia: true }
+    select: { id: true, username: true, avatarUrl: true, level: true, currentStreak: true, lastLoginDate: true, xp: true, createdAt: true, provinciaResidencia: true }
   });
 
   const top10: UserRankingEntry[] = topUsers.map((u, i) => ({
@@ -172,7 +183,7 @@ export async function getGlobalXPRanking(
     username: u.username,
     avatarUrl: u.avatarUrl,
     level: u.level,
-    currentStreak: u.currentStreak,
+    currentStreak: getEffectiveCurrentStreak(u.currentStreak, u.lastLoginDate),
     score: u.xp,
     rank: i + 1,
     isFounder: checkIsFounder(u.createdAt)
@@ -258,7 +269,7 @@ export async function getPostalesRanking(
   const whereClause = Prisma.join(conditions, ' AND ');
 
   const topUsers = await prisma.$queryRaw<any[]>`
-    SELECT u.id, u.username, u."avatarUrl", u.level, u."currentStreak", u."provinciaResidencia" as provincia, u."createdAt", COUNT(p.id)::int as score
+    SELECT u.id, u.username, u."avatarUrl", u.level, u."currentStreak", u."lastLoginDate", u."provinciaResidencia" as provincia, u."createdAt", COUNT(p.id)::int as score
     FROM "User" u
     JOIN "UserProgress" p ON u.id = p."userId"
     JOIN "Lugar" l ON p."lugarId" = l.id
@@ -273,7 +284,7 @@ export async function getPostalesRanking(
     username: u.username,
     avatarUrl: u.avatarUrl,
     level: u.level,
-    currentStreak: u.currentStreak,
+    currentStreak: getEffectiveCurrentStreak(u.currentStreak, u.lastLoginDate),
     score: Number(u.score),
     rank: i + 1,
     isFounder: checkIsFounder(u.createdAt)
@@ -356,20 +367,19 @@ export async function getStreakRanking(
     const startOfMonth = getCRStartOfMonthUTC();
 
     const topUsers = await prisma.$queryRaw<any[]>`
-      WITH daily_logins AS (
+      WITH daily_activity AS (
         SELECT DISTINCT
           l."userId",
           ((l."createdAt" - interval '6 hours')::date) AS cr_day
         FROM "UserActionLog" l
-        WHERE l."actionType" = 'DAILY_LOGIN'
-          AND l."createdAt" >= ${startOfMonth}
+        WHERE l."createdAt" >= ${startOfMonth}
       ),
       grouped AS (
         SELECT
           "userId",
           cr_day,
           (cr_day - (ROW_NUMBER() OVER (PARTITION BY "userId" ORDER BY cr_day))::int) AS grp
-        FROM daily_logins
+        FROM daily_activity
       ),
       streaks AS (
         SELECT "userId", grp, COUNT(*)::int AS run_len
@@ -387,6 +397,7 @@ export async function getStreakRanking(
         u."avatarUrl",
         u.level,
         u."currentStreak",
+        u."lastLoginDate",
         u."provinciaResidencia" as provincia,
         u."createdAt",
         m.score
@@ -402,7 +413,7 @@ export async function getStreakRanking(
       username: u.username,
       avatarUrl: u.avatarUrl,
       level: u.level,
-      currentStreak: u.currentStreak,
+      currentStreak: getEffectiveCurrentStreak(u.currentStreak, u.lastLoginDate),
       score: Number(u.score),
       rank: i + 1,
       isFounder: checkIsFounder(u.createdAt)
@@ -427,19 +438,18 @@ export async function getStreakRanking(
           };
         } else {
           const myStreakRes = await prisma.$queryRaw<any[]>`
-            WITH daily_logins AS (
+            WITH daily_activity AS (
               SELECT DISTINCT
                 ((l."createdAt" - interval '6 hours')::date) AS cr_day
               FROM "UserActionLog" l
               WHERE l."userId" = ${currentUserId}
-                AND l."actionType" = 'DAILY_LOGIN'
                 AND l."createdAt" >= ${startOfMonth}
             ),
             grouped AS (
               SELECT
                 cr_day,
                 (cr_day - (ROW_NUMBER() OVER (ORDER BY cr_day))::int) AS grp
-              FROM daily_logins
+              FROM daily_activity
             ),
             streaks AS (
               SELECT grp, COUNT(*)::int AS run_len
@@ -453,20 +463,19 @@ export async function getStreakRanking(
 
           if (myScore > 0) {
             const aheadRes = await prisma.$queryRaw<any[]>`
-              WITH daily_logins AS (
+              WITH daily_activity AS (
                 SELECT DISTINCT
                   l."userId",
                   ((l."createdAt" - interval '6 hours')::date) AS cr_day
                 FROM "UserActionLog" l
-                WHERE l."actionType" = 'DAILY_LOGIN'
-                  AND l."createdAt" >= ${startOfMonth}
+                WHERE l."createdAt" >= ${startOfMonth}
               ),
               grouped AS (
                 SELECT
                   "userId",
                   cr_day,
                   (cr_day - (ROW_NUMBER() OVER (PARTITION BY "userId" ORDER BY cr_day))::int) AS grp
-                FROM daily_logins
+                FROM daily_activity
               ),
               streaks AS (
                 SELECT "userId", grp, COUNT(*)::int AS run_len
@@ -529,6 +538,7 @@ export async function getStreakRanking(
       u."avatarUrl",
       u.level,
       u."currentStreak",
+      u."lastLoginDate",
       u."provinciaResidencia" as provincia,
       u."createdAt",
       GREATEST(u."longestStreak", u."currentStreak")::int as score
@@ -544,7 +554,7 @@ export async function getStreakRanking(
     username: u.username,
     avatarUrl: u.avatarUrl,
     level: u.level,
-    currentStreak: u.currentStreak,
+    currentStreak: getEffectiveCurrentStreak(u.currentStreak, u.lastLoginDate),
     score: Number(u.score),
     rank: i + 1,
     isFounder: checkIsFounder(u.createdAt)

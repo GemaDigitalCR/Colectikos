@@ -658,11 +658,11 @@ export async function recordDailyLogin(localUsername?: string, fallbackClerkId?:
       let newStreak = user.currentStreak;
       let xpAwarded = 10;
       let isConsecutive = false;
+      const yesterday = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+      const yesterdayStr = getCRDateString(yesterday);
 
       if (user.lastLoginDate) {
         const lastLoginDateObj = new Date(user.lastLoginDate);
-        const yesterday = new Date(now.getTime() - (24 * 60 * 60 * 1000));
-        const yesterdayStr = getCRDateString(yesterday);
         const lastLoginStr = getCRDateString(lastLoginDateObj);
 
         if (lastLoginStr === yesterdayStr) {
@@ -670,8 +670,31 @@ export async function recordDailyLogin(localUsername?: string, fallbackClerkId?:
         }
       }
 
+      // Resiliencia PWA/Móvil: si ayer el usuario SÍ tuvo actividad real en UserActionLog
+      // (ej. jugó o desbloqueó postales con la app reanudada en segundo plano sin disparar DAILY_LOGIN),
+      // reconstruir los días consecutivos reales para no romper su racha injustamente.
+      let activityConsecutiveBeforeToday = 0;
+      if (!isConsecutive) {
+        const recentDays: { cr_day: string }[] = await tx.$queryRaw`
+          SELECT DISTINCT TO_CHAR(("createdAt" - interval '6 hours')::date, 'YYYY-MM-DD') AS cr_day
+          FROM "UserActionLog"
+          WHERE "userId" = ${userId}
+          ORDER BY cr_day DESC
+          LIMIT 120
+        `;
+        const daySet = new Set(recentDays.map((r) => r.cr_day));
+        if (daySet.has(yesterdayStr)) {
+          isConsecutive = true;
+          let cursorMs = yesterday.getTime();
+          while (daySet.has(getCRDateString(new Date(cursorMs)))) {
+            activityConsecutiveBeforeToday += 1;
+            cursorMs -= 24 * 60 * 60 * 1000;
+          }
+        }
+      }
+
       if (isConsecutive) {
-        newStreak += 1;
+        newStreak = Math.max(user.currentStreak + 1, activityConsecutiveBeforeToday + 1);
         // 10 base + 5 por cada día de racha (Max 50)
         xpAwarded = Math.min(10 + (newStreak * 5), 50);
       } else {

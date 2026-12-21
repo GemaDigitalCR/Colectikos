@@ -63,13 +63,39 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
       startPanY: number;
     } | null>(null);
 
-    // Resetear encuadre al cambiar de imagen
+    const touchStateRef = useRef<
+      | {
+          mode: 'pan';
+          startX: number;
+          startY: number;
+          startPanX: number;
+          startPanY: number;
+        }
+      | {
+          mode: 'pinch';
+          startDist: number;
+          startZoom: number;
+          startMidX: number;
+          startMidY: number;
+          startPanX: number;
+          startPanY: number;
+        }
+      | null
+    >(null);
+
+    // Resetear encuadre al cambiar de imagen y recuperar dimensiones si ya cargó en caché/dataURL
     useEffect(() => {
       setPanX(0);
       setPanY(0);
       setZoom(1);
-      setNaturalSize(null);
       setLoadError(false);
+
+      const el = imgRef.current;
+      if (imageSrc && el && el.complete && el.naturalWidth > 0 && el.naturalHeight > 0) {
+        setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+      } else {
+        setNaturalSize(null);
+      }
     }, [imageSrc]);
 
     // Medir el tamaño real del recuadro 3:4
@@ -104,14 +130,182 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
 
     const maxShiftX = Math.max(0, (dispW - viewportSize.w) / 2);
     const maxShiftY = Math.max(0, (dispH - viewportSize.h) / 2);
+    const canPan = maxShiftX > 0.5 || maxShiftY > 0.5;
 
     const shiftX = panX * maxShiftX;
     const shiftY = panY * maxShiftY;
 
+    // Refs sincronizadas para listeners táctiles nativos (passive: false) sin cierres obsoletos
+    const liveMetricsRef = useRef({
+      imageSrc,
+      hasNaturalSize: Boolean(naturalSize),
+      panX,
+      panY,
+      zoom,
+      maxShiftX,
+      maxShiftY,
+      baseW,
+      baseH,
+      viewportW: viewportSize.w,
+      viewportH: viewportSize.h,
+    });
+    liveMetricsRef.current = {
+      imageSrc,
+      hasNaturalSize: Boolean(naturalSize),
+      panX,
+      panY,
+      zoom,
+      maxShiftX,
+      maxShiftY,
+      baseW,
+      baseH,
+      viewportW: viewportSize.w,
+      viewportH: viewportSize.h,
+    };
+
+    // Listeners táctiles nativos (passive: false) para iOS Safari, Android Chrome y PWA:
+    // - 1 dedo: arrastre fluido sin que la página haga scroll ni dispare pointercancel
+    // - 2 dedos: pellizco (pinch-to-zoom) + encuadre simultáneo
+    useEffect(() => {
+      const el = viewportRef.current;
+      if (!el) return;
+
+      const getTouchDist = (t1: Touch, t2: Touch) =>
+        Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      const onTouchStart = (e: TouchEvent) => {
+        const m = liveMetricsRef.current;
+        if (!m.imageSrc) return;
+
+        // Recuperar naturalSize si la imagen ya estaba lista
+        if (!m.hasNaturalSize && imgRef.current && imgRef.current.naturalWidth > 0) {
+          setNaturalSize({ w: imgRef.current.naturalWidth, h: imgRef.current.naturalHeight });
+        }
+
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          const t = e.touches[0];
+          setIsDragging(true);
+          touchStateRef.current = {
+            mode: 'pan',
+            startX: t.clientX,
+            startY: t.clientY,
+            startPanX: m.panX,
+            startPanY: m.panY,
+          };
+        } else if (e.touches.length >= 2) {
+          e.preventDefault();
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          setIsDragging(true);
+          touchStateRef.current = {
+            mode: 'pinch',
+            startDist: Math.max(10, getTouchDist(t1, t2)),
+            startZoom: m.zoom,
+            startMidX: (t1.clientX + t2.clientX) / 2,
+            startMidY: (t1.clientY + t2.clientY) / 2,
+            startPanX: m.panX,
+            startPanY: m.panY,
+          };
+        }
+      };
+
+      const onTouchMove = (e: TouchEvent) => {
+        const ts = touchStateRef.current;
+        if (!ts) return;
+        const m = liveMetricsRef.current;
+        e.preventDefault();
+
+        if (e.touches.length === 1 && ts.mode === 'pan') {
+          const t = e.touches[0];
+          const dx = t.clientX - ts.startX;
+          const dy = t.clientY - ts.startY;
+
+          if (m.maxShiftX > 0.5) {
+            setPanX(clamp(ts.startPanX + dx / m.maxShiftX, -1, 1));
+          }
+          if (m.maxShiftY > 0.5) {
+            setPanY(clamp(ts.startPanY + dy / m.maxShiftY, -1, 1));
+          }
+        } else if (e.touches.length >= 2) {
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const dist = Math.max(10, getTouchDist(t1, t2));
+          const midX = (t1.clientX + t2.clientX) / 2;
+          const midY = (t1.clientY + t2.clientY) / 2;
+
+          if (ts.mode !== 'pinch') {
+            touchStateRef.current = {
+              mode: 'pinch',
+              startDist: dist,
+              startZoom: m.zoom,
+              startMidX: midX,
+              startMidY: midY,
+              startPanX: m.panX,
+              startPanY: m.panY,
+            };
+            return;
+          }
+
+          const nextZoom = clamp(Number((ts.startZoom * (dist / ts.startDist)).toFixed(2)), 1, 3);
+          setZoom(nextZoom);
+
+          const nextMaxShiftX = Math.max(0, (m.baseW * nextZoom - m.viewportW) / 2);
+          const nextMaxShiftY = Math.max(0, (m.baseH * nextZoom - m.viewportH) / 2);
+          const dx = midX - ts.startMidX;
+          const dy = midY - ts.startMidY;
+
+          if (nextMaxShiftX > 0.5) {
+            setPanX(clamp(ts.startPanX + dx / nextMaxShiftX, -1, 1));
+          }
+          if (nextMaxShiftY > 0.5) {
+            setPanY(clamp(ts.startPanY + dy / nextMaxShiftY, -1, 1));
+          }
+        }
+      };
+
+      const onTouchEnd = (e: TouchEvent) => {
+        if (e.touches.length === 1) {
+          // Si levantó uno de los dos dedos, continuar en modo pan suavemente sin salto
+          const t = e.touches[0];
+          const m = liveMetricsRef.current;
+          touchStateRef.current = {
+            mode: 'pan',
+            startX: t.clientX,
+            startY: t.clientY,
+            startPanX: m.panX,
+            startPanY: m.panY,
+          };
+          return;
+        }
+        touchStateRef.current = null;
+        setIsDragging(false);
+      };
+
+      el.addEventListener('touchstart', onTouchStart, { passive: false });
+      el.addEventListener('touchmove', onTouchMove, { passive: false });
+      el.addEventListener('touchend', onTouchEnd);
+      el.addEventListener('touchcancel', onTouchEnd);
+
+      return () => {
+        el.removeEventListener('touchstart', onTouchStart);
+        el.removeEventListener('touchmove', onTouchMove);
+        el.removeEventListener('touchend', onTouchEnd);
+        el.removeEventListener('touchcancel', onTouchEnd);
+      };
+    }, []);
+
     const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!imageSrc || !naturalSize) return;
+      // En pantallas táctiles, los listeners nativos (touchstart/touchmove) manejan 100% el gesto
+      if (e.pointerType === 'touch') return;
+      if (!imageSrc) return;
+      if (!naturalSize && imgRef.current && imgRef.current.naturalWidth > 0) {
+        setNaturalSize({ w: imgRef.current.naturalWidth, h: imgRef.current.naturalHeight });
+      }
       e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
       setIsDragging(true);
       dragStartRef.current = {
         pointerX: e.clientX,
@@ -122,6 +316,7 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'touch') return;
       if (!isDragging || !dragStartRef.current) return;
       const dx = e.clientX - dragStartRef.current.pointerX;
       const dy = e.clientY - dragStartRef.current.pointerY;
@@ -135,6 +330,7 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
     };
 
     const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'touch') return;
       if (!isDragging) return;
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
@@ -256,6 +452,11 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             onWheel={handleWheel}
+            style={{
+              touchAction: 'none',
+              WebkitUserSelect: 'none',
+              WebkitTouchCallout: 'none',
+            }}
             className={`relative aspect-[3/4] w-full overflow-hidden bg-stone-100 border border-stone-200 select-none touch-none ${
               imageSrc
                 ? isDragging
@@ -312,13 +513,17 @@ const PolaroidPhotoCropper = forwardRef<PolaroidPhotoCropperHandle, PolaroidPhot
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none px-2.5 py-1 rounded-full bg-stone-950/70 text-white backdrop-blur-xs text-[10px] font-bold whitespace-nowrap flex items-center gap-1 shadow-md border border-white/15">
                     <Move size={11} className="text-amber-300 shrink-0" />
                     <span>
-                      {isLandscape
+                      {!canPan
                         ? isEnglish
-                          ? 'Drag left/right to frame'
-                          : 'Arrastra ↔ para encuadrar'
+                          ? '3:4 exact fit · Pinch or zoom to move'
+                          : 'Encuadre 3:4 exacto · Hacé zoom para mover'
+                        : isLandscape
+                        ? isEnglish
+                          ? 'Drag ↔ or pinch to frame'
+                          : 'Arrastra ↔ o pellizca para encuadrar'
                         : isEnglish
-                        ? 'Drag to adjust frame'
-                        : 'Arrastra para encuadrar'}
+                        ? 'Drag or pinch to adjust frame'
+                        : 'Arrastra o pellizca para encuadrar'}
                     </span>
                   </div>
                 )}

@@ -78,6 +78,14 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const dbLugares = useLugaresData();
   const dict = useDictionary();
 
+  const lastDailyLoginCRDayRef = React.useRef<string>('');
+  const dailyLoginInFlightRef = React.useRef<boolean>(false);
+
+  const getCurrentCRDateStr = () => {
+    const crTime = new Date(Date.now() - 6 * 60 * 60 * 1000);
+    return crTime.toISOString().split('T')[0];
+  };
+
   const refreshGamification = useCallback(async () => {
     if (typeof window === 'undefined') return;
     let localUsername = user?.username || undefined;
@@ -448,9 +456,11 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       // 4. Registrar Ingreso Diario (Daily Login Streak)
       if (token || localUsername) {
         try {
+          dailyLoginInFlightRef.current = true;
           const rawLoginRes = await recordDailyLogin(localUsername, user?.id);
           const loginRes = rawLoginRes as any;
           if (loginRes?.success) {
+            lastDailyLoginCRDayRef.current = getCurrentCRDateStr();
             setCurrentStreak(loginRes.currentStreak || 0);
             
             // Trigger Milestone Celebration
@@ -475,6 +485,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
           }
         } catch (e) {
           console.error("Error al registrar daily login", e);
+        } finally {
+          dailyLoginInFlightRef.current = false;
         }
       }
 
@@ -482,6 +494,68 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     };
 
     loadProgress();
+  }, [clerkLoaded, user]);
+
+  // Re-sincronizar racha diaria al volver a la app/PWA en un nuevo día de Costa Rica
+  useEffect(() => {
+    if (typeof window === 'undefined' || !clerkLoaded) return;
+
+    const handleResumeCheck = async () => {
+      if (document.visibilityState === 'hidden') return;
+      if (dailyLoginInFlightRef.current) return;
+
+      const todayCR = getCurrentCRDateStr();
+      if (lastDailyLoginCRDayRef.current === todayCR) return;
+
+      let localUsername = user?.username || undefined;
+      try {
+        const saved = localStorage.getItem('userProfileData');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.username) localUsername = parsed.username;
+        }
+      } catch {}
+
+      const token = user ? 'clerk_session' : localStorage.getItem('tico100_auth_token');
+      if (!token && !localUsername) return;
+
+      try {
+        dailyLoginInFlightRef.current = true;
+        const rawLoginRes = await recordDailyLogin(localUsername, user?.id);
+        const loginRes = rawLoginRes as any;
+        if (loginRes?.success) {
+          lastDailyLoginCRDayRef.current = todayCR;
+          setCurrentStreak(loginRes.currentStreak || 0);
+          if (loginRes.streakUpdated && [5, 10, 15, 20].includes(loginRes.currentStreak)) {
+            setStreakMilestone(loginRes.currentStreak);
+            setShowStreakModal(true);
+          }
+          if (loginRes.xpAwarded && loginRes.xpAwarded > 0) {
+            if ('newTotalXp' in loginRes && loginRes.newTotalXp !== undefined) {
+              setXp(loginRes.newTotalXp);
+            }
+            if ('newLevel' in loginRes && loginRes.newLevel !== undefined) {
+              setLevel(loginRes.newLevel);
+            }
+            sonnerToast.success(`¡Bienvenido de vuelta! Racha de ${loginRes.currentStreak} días 🔥. +${loginRes.xpAwarded} XP ganados`, {
+              position: 'top-center',
+              duration: 5000,
+            });
+          }
+        }
+      } catch (e) {
+        console.error("Error al re-sincronizar daily login al volver a la app:", e);
+      } finally {
+        dailyLoginInFlightRef.current = false;
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleResumeCheck);
+    window.addEventListener('focus', handleResumeCheck);
+    return () => {
+      document.removeEventListener('visibilitychange', handleResumeCheck);
+      window.removeEventListener('focus', handleResumeCheck);
+    };
   }, [clerkLoaded, user]);
 
   useEffect(() => {
