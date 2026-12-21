@@ -449,6 +449,17 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Parques Nacionales/Postales-parques-nacionales-isla-del-coco.png"
   },
   {
+    "id": "142",
+    "nombre": "Parque Nacional Guanacaste",
+    "nombre_en": "Guanacaste National Park",
+    "categoria": "PARQUE_NACIONAL",
+    "descripcion": "Vasto corredor biológico que une el bosque seco tropical con los bosques nubosos de los volcanes Orosí y Cacao.",
+    "descripcion_en": "Vast biological corridor connecting tropical dry forest with the cloud forests of Orosí and Cacao volcanoes.",
+    "ubicacion": "La Cruz / Liberia, Guanacaste",
+    "ubicacion_en": "La Cruz / Liberia, Guanacaste",
+    "imagenUrl": "/images/Postales_Generales/Parques Nacionales/Postales-parques-nacionales-Guanacaste.png"
+  },
+  {
     "id": "37",
     "nombre": "Playa Manuel Antonio",
     "nombre_en": "Manuel Antonio Beach",
@@ -724,6 +735,72 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-esterillos-oeste.png"
   },
   {
+    "id": "134",
+    "nombre": "Playa San Juanillo",
+    "nombre_en": "San Juanillo Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Dos bahías de arena blanca y aguas turquesas divididas por una pequeña península rocosa con vistas de ensueño.",
+    "descripcion_en": "Twin white-sand bays with turquoise waters separated by a small rocky peninsula offering breathtaking views.",
+    "ubicacion": "Santa Cruz, Guanacaste",
+    "ubicacion_en": "Santa Cruz, Guanacaste",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-san-juanillo.png"
+  },
+  {
+    "id": "135",
+    "nombre": "Playa Punta Uva",
+    "nombre_en": "Punta Uva Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Paraíso caribeño de arena dorada, palmeras inclinadas sobre el mar cristalino y arrecifes ideales para snorkel.",
+    "descripcion_en": "Caribbean paradise with golden sand, swaying palms over crystal-clear waters, and reefs ideal for snorkeling.",
+    "ubicacion": "Talamanca, Limón",
+    "ubicacion_en": "Talamanca, Limon",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-punta-uva.png"
+  },
+  {
+    "id": "136",
+    "nombre": "Playa Esterillos Este",
+    "nombre_en": "Esterillos Este Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Extensa y tranquila playa de arena oscura rodeada de almendros y palmeras, ideal para surf y atardeceres inolvidables.",
+    "descripcion_en": "Long, tranquil dark-sand beach lined with almond trees and palms, ideal for surfing and unforgettable sunsets.",
+    "ubicacion": "Parrita, Puntarenas",
+    "ubicacion_en": "Parrita, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-esterillos-este.png"
+  },
+  {
+    "id": "137",
+    "nombre": "Playa Chiquita",
+    "nombre_en": "Chiquita Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Encantadoras caletas de aguas calmas y arena clara escondidas entre exuberante selva tropical en el Caribe Sur.",
+    "descripcion_en": "Charming calm-water coves with pale sand tucked inside lush tropical rainforest on the South Caribbean coast.",
+    "ubicacion": "Talamanca, Limón",
+    "ubicacion_en": "Talamanca, Limon",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-chiquita.png"
+  },
+  {
+    "id": "138",
+    "nombre": "Playa Gandoca",
+    "nombre_en": "Gandoca Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Playa virgen y salvaje dentro del refugio Gandoca-Manzanillo, importante santuario de desove de tortugas marinas.",
+    "descripcion_en": "Untamed, pristine beach inside the Gandoca-Manzanillo refuge, an important nesting sanctuary for sea turtles.",
+    "ubicacion": "Talamanca, Limón",
+    "ubicacion_en": "Talamanca, Limon",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-gandoca.png"
+  },
+  {
+    "id": "139",
+    "nombre": "Playa Cabuyal",
+    "nombre_en": "Cabuyal Beach",
+    "categoria": "PLAYA",
+    "descripcion": "Joya escondida de arena blanca y oleaje suave en el Golfo de Papagayo, rodeada de bosque seco tropical y mucha paz.",
+    "descripcion_en": "Hidden white-sand gem with gentle waves in the Gulf of Papagayo, surrounded by tropical dry forest and total serenity.",
+    "ubicacion": "Liberia, Guanacaste",
+    "ubicacion_en": "Liberia, Guanacaste",
+    "imagenUrl": "/images/Postales_Generales/Playas/Postales-playas-cabuyal.png"
+  },
+  {
     "id": "57",
     "nombre": "Catarata La Fortuna",
     "nombre_en": "La Fortuna Waterfall",
@@ -988,6 +1065,116 @@ export const mockLugares: Lugar[] = [
     "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-rio-agrio.png"
   },
   {
+    "id": "124",
+    "nombre": "Cataratas de Montezuma",
+    "nombre_en": "Montezuma Waterfalls",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Tres espectaculares caídas de agua con pozas naturales de agua fresca rodeadas de selva en la Península de Nicoya.",
+    "descripcion_en": "Three spectacular waterfalls with refreshing natural swimming pools surrounded by lush jungle on the Nicoya Peninsula.",
+    "ubicacion": "Montezuma, Puntarenas",
+    "ubicacion_en": "Montezuma, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-montezuma.png"
+  },
+  {
+    "id": "125",
+    "nombre": "Catarata El Tigre",
+    "nombre_en": "El Tigre Waterfalls",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Ruta escénica de cataratas y puentes colgantes inmersa en el bosque nuboso de Monteverde.",
+    "descripcion_en": "Scenic trail of waterfalls and hanging bridges nestled deep inside the Monteverde cloud forest.",
+    "ubicacion": "Monteverde, Puntarenas",
+    "ubicacion_en": "Monteverde, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-el-tigre.png"
+  },
+  {
+    "id": "126",
+    "nombre": "Catarata Aquiares",
+    "nombre_en": "Aquiares Waterfall",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Hermosa caída de agua rodeada de cafetales históricos y verdes montañas en Turrialba.",
+    "descripcion_en": "Beautiful waterfall surrounded by historic coffee plantations and lush green mountains in Turrialba.",
+    "ubicacion": "Turrialba, Cartago",
+    "ubicacion_en": "Turrialba, Cartago",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-aquiares.png"
+  },
+  {
+    "id": "127",
+    "nombre": "Catarata Las Gemelas",
+    "nombre_en": "Las Gemelas Waterfall",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Dos imponentes cascadas paralelas de aguas turquesas escondidas en el bosque de Bajos del Toro.",
+    "descripcion_en": "Two stunning parallel turquoise waterfalls tucked away in the cloud forest of Bajos del Toro.",
+    "ubicacion": "Bajos del Toro, Alajuela",
+    "ubicacion_en": "Bajos del Toro, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-las-gemelas.png"
+  },
+  {
+    "id": "128",
+    "nombre": "Catarata Uvita",
+    "nombre_en": "Uvita Waterfall",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Famosa catarata con tobogán natural de roca y poza refrescante a pocos minutos de las playas de Osa.",
+    "descripcion_en": "Famous waterfall featuring a natural rock waterslide and refreshing pool just minutes from the beaches of Osa.",
+    "ubicacion": "Uvita, Puntarenas",
+    "ubicacion_en": "Uvita, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-catarata-uvita.png"
+  },
+  {
+    "id": "129",
+    "nombre": "Río Sierpe",
+    "nombre_en": "Sierpe River",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Sereno río navegable entre manglares milenarios, puerta de entrada hacia la Bahía Drake y la Península de Osa.",
+    "descripcion_en": "Serene navigable river winding through ancient mangroves, gateway to Drake Bay and the Osa Peninsula.",
+    "ubicacion": "Osa, Puntarenas",
+    "ubicacion_en": "Osa, Puntarenas",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-sierpe.png"
+  },
+  {
+    "id": "130",
+    "nombre": "Río San Carlos",
+    "nombre_en": "San Carlos River",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Caudaloso río de la Zona Norte rodeado de exuberante bosque tropical, ideal para avistamiento de fauna.",
+    "descripcion_en": "Mighty Northern Zone river framed by lush rainforest, ideal for wildlife spotting and scenic boat tours.",
+    "ubicacion": "San Carlos, Alajuela",
+    "ubicacion_en": "San Carlos, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-san-carlos.png"
+  },
+  {
+    "id": "131",
+    "nombre": "Río Tempisque",
+    "nombre_en": "Tempisque River",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Emblemático río guanacasteco que da vida a los humedales de Palo Verde y alberga cocodrilos y aves acuáticas.",
+    "descripcion_en": "Iconic Guanacaste river nourishing the Palo Verde wetlands, home to crocodiles and abundant waterbirds.",
+    "ubicacion": "Nicoya / Cañas, Guanacaste",
+    "ubicacion_en": "Nicoya / Canas, Guanacaste",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-tempisque.png"
+  },
+  {
+    "id": "132",
+    "nombre": "Río Peñas Blancas",
+    "nombre_en": "Peñas Blancas River",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Río de aguas cristalinas que desciende desde la cordillera de Talamanca entre valles y montañas de Pérez Zeledón.",
+    "descripcion_en": "Crystal-clear river descending from the Talamanca mountains through the lush valleys of Pérez Zeledón.",
+    "ubicacion": "Pérez Zeledón, San José",
+    "ubicacion_en": "Perez Zeledon, San Jose",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-penas-blancas.png"
+  },
+  {
+    "id": "133",
+    "nombre": "Río General",
+    "nombre_en": "General River",
+    "categoria": "RIOS_Y_CATARATAS",
+    "descripcion": "Imponente río que recorre el Valle de El General, corazón natural e histórico del sur de San José.",
+    "descripcion_en": "Impressive river flowing through the El General Valley, natural and historic heart of southern San José.",
+    "ubicacion": "Pérez Zeledón, San José",
+    "ubicacion_en": "Perez Zeledon, San Jose",
+    "imagenUrl": "/images/Postales_Generales/Rios y Cataratas/Postales-rios-y-cataratas-rio-general.png"
+  },
+  {
     "id": "76",
     "nombre": "Laguna Hule",
     "nombre_en": "Hule Lagoon",
@@ -1074,6 +1261,28 @@ export const mockLugares: Lugar[] = [
     "ubicacion": "Talamanca, Limón",
     "ubicacion_en": "Talamanca, Limon",
     "imagenUrl": "/images/Postales_Generales/Lagunas/Postales-lagunas-gandoca.png"
+  },
+  {
+    "id": "140",
+    "nombre": "Laguna de Arenal",
+    "nombre_en": "Lake Arenal",
+    "categoria": "LAGUNAS",
+    "descripcion": "El lago más grande de Costa Rica, rodeado de montañas verdes con vistas privilegiadas al Volcán Arenal, ideal para kayak y windsurf.",
+    "descripcion_en": "Costa Rica's largest lake, framed by lush green mountains and iconic views of Arenal Volcano, ideal for kayaking and windsurfing.",
+    "ubicacion": "Tilarán, Guanacaste / San Carlos, Alajuela",
+    "ubicacion_en": "Tilaran, Guanacaste / San Carlos, Alajuela",
+    "imagenUrl": "/images/Postales_Generales/Lagunas/Postales-lagunas-del-arenal.png"
+  },
+  {
+    "id": "141",
+    "nombre": "Laguna Penitencia",
+    "nombre_en": "Penitencia Lagoon",
+    "categoria": "LAGUNAS",
+    "descripcion": "Mágicos canales y laguna de aguas serenas inmersa en el bosque tropical húmedo de Tortuguero, hogar de manatíes, monos y aves.",
+    "descripcion_en": "Magical canals and tranquil lagoon nestled in the tropical rainforest of Tortuguero, home to manatees, monkeys, and vibrant birdlife.",
+    "ubicacion": "Pococí, Limón",
+    "ubicacion_en": "Pococi, Limon",
+    "imagenUrl": "/images/Postales_Generales/Lagunas/Postales-lagunas-penitencia.png"
   },
   {
     "id": "84",
@@ -1250,6 +1459,17 @@ export const mockLugares: Lugar[] = [
     "ubicacion": "Alajuela Centro, Alajuela",
     "ubicacion_en": "Downtown Alajuela, Alajuela",
     "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-mercado-central-de-alajuela.png"
+  },
+  {
+    "id": "143",
+    "nombre": "Mercado Central de San José",
+    "nombre_en": "San José Central Market",
+    "categoria": "CIUDAD_Y_CULTURA",
+    "descripcion": "Patrimonio cultural josefino desde 1880, famoso por sus tradicionales sodas, helados de sorbetera, especias y artesanías.",
+    "descripcion_en": "San José cultural heritage landmark since 1880, famous for its traditional sodas, sorbetera ice cream, spices, and handicrafts.",
+    "ubicacion": "San José Centro, San José",
+    "ubicacion_en": "Downtown San Jose, San Jose",
+    "imagenUrl": "/images/Postales_Generales/Cultura/Postales-cultura-mercado-central-de-san-jose.png"
   },
   {
     "id": "95",

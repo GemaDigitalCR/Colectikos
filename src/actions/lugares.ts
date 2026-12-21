@@ -60,7 +60,7 @@ const fetchCachedLugares = unstable_cache(
       };
     });
   },
-  ['db-lugares-v8'],
+  ['db-lugares-v9'],
   { revalidate: 3600, tags: ['lugares'] }
 );
 

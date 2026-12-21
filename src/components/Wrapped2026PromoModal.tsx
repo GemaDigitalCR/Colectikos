@@ -184,7 +184,7 @@ export default function Wrapped2026PromoModal() {
             <div className="rounded-xl bg-white/[0.07] border border-white/10 px-2 py-2 flex flex-col items-center gap-1 text-emerald-100">
               <MapPin size={14} className="text-emerald-300 shrink-0" />
               <span className="leading-tight">
-                {isEnglish ? '110+ places' : '110+ destinos'}
+                {isEnglish ? '135+ places' : '135+ destinos'}
               </span>
             </div>
             <div className="rounded-xl bg-white/[0.07] border border-white/10 px-2 py-2 flex flex-col items-center gap-1 text-emerald-100">
