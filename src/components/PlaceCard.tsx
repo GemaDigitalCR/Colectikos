@@ -408,6 +408,24 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
           </button>
         )}
 
+        {/* Botón Directo Proponer Nueva Foto en Polaroid Desbloqueada (Álbum de Comunidad) */}
+        {isPhotoAlbum && hasCommunityPhoto && !isProv && (
+          <Link
+            href={`/${lang}/community/subir-foto?lugarId=${lugar.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className={`absolute top-8 sm:top-10 right-2 z-30 flex items-center gap-1 px-2 py-0.5 sm:py-1 bg-stone-900/80 hover:bg-amber-500 text-amber-200 hover:text-stone-950 rounded-full shadow-md border border-amber-300/40 backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer sm:group-hover:opacity-0 sm:group-hover:pointer-events-none ${isMobileExpanded ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+            title={dict?.communityPage?.submitBetterPhoto || (isEnglish ? 'Suggest new photo' : 'Proponer nueva foto')}
+          >
+            <Camera size={11} className="shrink-0" />
+            <span className="text-[8px] sm:text-[9px] font-bold tracking-tight sm:hidden">
+              {isEnglish ? 'Photo' : 'Foto'}
+            </span>
+            <span className="text-[8px] sm:text-[9px] font-bold tracking-tight hidden sm:inline">
+              {isEnglish ? 'Suggest photo' : 'Proponer foto'}
+            </span>
+          </Link>
+        )}
+
         {polaroidHeaderBlock}
 
         <div 
@@ -451,30 +469,33 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
               setIsMemoriesOpen(true);
             }}
           >
-            <div className={`transform transition-transform duration-500 ease-out p-4 md:p-5 overflow-y-auto max-h-full w-full [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full sm:group-hover:translate-y-0 ${isMobileExpanded ? 'translate-y-0' : 'translate-y-8'}`}>
+            <div className={`transform transition-transform duration-500 ease-out p-2.5 sm:p-4 md:p-5 overflow-y-auto max-h-full w-full [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full sm:group-hover:translate-y-0 ${isMobileExpanded ? 'translate-y-0' : 'translate-y-8'}`}>
               {/* Mobile Close Area Hint */}
               <div 
-                className="absolute top-2 right-2 sm:hidden p-2 text-white/50 active:text-white/80"
-                onClick={() => setIsMobileExpanded(false)}
+                className="absolute top-1.5 right-1.5 sm:hidden p-1.5 text-white/60 active:text-white/90"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsMobileExpanded(false);
+                }}
               >
-                <X size={16} />
+                <X size={15} />
               </div>
-              <span className="inline-block px-2.5 py-1 bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider rounded mb-2">
+              <span className="inline-block px-2 sm:px-2.5 py-0.5 sm:py-1 bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded mb-1 sm:mb-2">
                 {categoryLabel}
               </span>
-              <h3 className="font-bold text-white text-xl leading-tight mb-1" title={nameToUse}>
+              <h3 className="font-bold text-white text-sm sm:text-xl leading-tight mb-0.5 sm:mb-1 line-clamp-2" title={nameToUse}>
                 {cleanName}
               </h3>
-              <p className="text-stone-300 text-xs font-medium mb-3 flex items-center gap-1.5 truncate">
-                <MapPin size={14} className="text-cyan-400 shrink-0" /> 
+              <p className="text-stone-300 text-[10px] sm:text-xs font-medium mb-2 sm:mb-3 flex items-center gap-1 sm:gap-1.5 truncate">
+                <MapPin size={12} className="text-cyan-400 shrink-0 sm:w-3.5 sm:h-3.5" /> 
                 <span className="truncate">{ubicacionToUse}</span>
               </p>
               
-              <p className="text-stone-200 text-sm mb-3 leading-relaxed font-serif italic">
+              <p className="hidden sm:block text-stone-200 text-sm mb-3 leading-relaxed font-serif italic line-clamp-3">
                 "{descToUse}"
               </p>
               
-              <div className="mt-4 mb-2 flex flex-col gap-2">
+              <div className="mt-2 sm:mt-4 mb-1 sm:mb-2 flex flex-col gap-1.5 sm:gap-2">
                 {!isProv ? (
                   <button
                     onClick={(e) => {
@@ -702,6 +723,19 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
               <span className="truncate hidden sm:inline">{dict?.placeCard?.addToAlbum || 'Pegar Postal'}</span>
               <span className="truncate sm:hidden">{dict?.placeCard?.add || 'Pegar'}</span>
             </button>
+          )}
+
+          {isPhotoAlbum && hasCommunityPhoto && !isProv && (
+            <Link
+              href={`/${lang}/community/subir-foto?lugarId=${lugar.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="mt-1 sm:mt-2 w-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 py-1 sm:py-1.5 rounded font-bold transition-all text-[8.5px] sm:text-[11px] flex items-center justify-center gap-1"
+            >
+              <Camera className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              <span className="truncate">
+                {dict?.communityPage?.submitBetterPhoto || (isEnglish ? 'Suggest new photo' : 'Proponer nueva foto')}
+              </span>
+            </Link>
           )}
 
           {isShowingBonusPrompt && (

@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Sparkles, BookOpen, PawPrint, Check, Lock, Users, Globe, Award } from 'lucide-react';
+import Link from 'next/link';
+import { X, Sparkles, BookOpen, PawPrint, Check, Lock, Users, Globe, Award, Camera } from 'lucide-react';
 import { useDictionary } from '../context/DictionaryContext';
 import { Lugar } from '../data/mockData';
 import toast from 'react-hot-toast';
@@ -369,6 +370,29 @@ export default function MemoriesModal({
                 </p>
               )}
             </div>
+          )}
+
+          {/* Enlace directo para proponer foto en el Álbum de Comunidad */}
+          {!isProv && (
+            <Link
+              href={`/${isEn ? 'en' : 'es'}/community/subir-foto?lugarId=${lugar.id}`}
+              onClick={() => onClose()}
+              className="w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/90 text-amber-950 transition-colors"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-amber-400/25 text-amber-700 flex items-center justify-center shrink-0">
+                  <Camera size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold leading-tight truncate">
+                    {isEn ? 'Have a photo of this place?' : '¿Tenés una foto de este lugar?'}
+                  </p>
+                  <p className="text-[11px] text-amber-800/85 font-medium truncate">
+                    {isEn ? 'Suggest it for the Community Album →' : 'Proponela para el Álbum de Comunidad →'}
+                  </p>
+                </div>
+              </div>
+            </Link>
           )}
 
           {/* Botón Guardar */}
