@@ -940,6 +940,34 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
               duration: 8000
             });
           }
+
+          // Sinergia Tiko Playa: Bono de +300 Tikolones al desbloquear una postal de PLAYA
+          if (res.beachBonusTikolones && res.beachBonusTikolones > 0) {
+            const isEn = dict?.categories?.ALL === 'All' || (typeof window !== 'undefined' && window.location.pathname.startsWith('/en'));
+            const targetLang = isEn ? 'en' : 'es';
+            const placeLabel = isEn ? (res.beachPlaceNameEn || res.beachPlaceName || 'this beach') : (res.beachPlaceName || 'esta playa');
+            setTimeout(() => {
+              sonnerToast.success(
+                isEn
+                  ? `🏖️ +${res.beachBonusTikolones} Tikolones for Tiko Beach!`
+                  : `🏖️ ¡+${res.beachBonusTikolones} Tikolones para tu Tiko Playa!`,
+                {
+                  description: isEn
+                    ? `Unlocking ${placeLabel} boosted your beach treasury.`
+                    : `Desbloquear ${placeLabel} te regaló fondos para construir en Tiko Playa.`,
+                  duration: 9000,
+                  action: {
+                    label: isEn ? 'Go to Tiko Beach 🌴' : 'Ir a Tiko Playa 🌴',
+                    onClick: () => {
+                      if (typeof window !== 'undefined') {
+                        window.location.href = `/${targetLang}/community/playa`;
+                      }
+                    }
+                  }
+                }
+              );
+            }, 950);
+          }
           setCompletedPlaces(newState);
           setEstampillas(prev => prev - 1);
           if (res.unlocksToday === 4 && typeof window !== 'undefined') {

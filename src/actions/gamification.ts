@@ -305,6 +305,29 @@ export async function checkInAndAwardXP(lugarId: string, mode: string, localUser
         });
       }
 
+      // Sinergia Tiko Playa: si la postal es de categoría PLAYA, otorgar +300 Tikolones (1 vez por postal, anti-farming)
+      let beachBonusTikolones = 0;
+      if (existingLugar.categoria === 'PLAYA') {
+        const existingBeachBonus = await tx.userActionLog.findFirst({
+          where: {
+            userId,
+            actionType: 'BEACH_POSTCARD_TIKOLONES',
+            targetId: lugarId
+          }
+        });
+        if (!existingBeachBonus) {
+          beachBonusTikolones = 300;
+          await tx.userActionLog.create({
+            data: {
+              userId,
+              actionType: 'BEACH_POSTCARD_TIKOLONES',
+              targetId: lugarId,
+              xpAwarded: 0
+            }
+          });
+        }
+      }
+
       // Siempre actualizamos al usuario porque gasta 1 estampilla al desbloquear
       await tx.user.update({
         where: { id: userId },
@@ -313,7 +336,8 @@ export async function checkInAndAwardXP(lugarId: string, mode: string, localUser
           level: newLevel,
           estampillasDisponibles: activeUser.estampillasDisponibles - 1,
           ultimaFechaEstampillas: new Date(),
-          ...(wasInBucketList ? { bucketList: updatedBucketList } : {})
+          ...(wasInBucketList ? { bucketList: updatedBucketList } : {}),
+          ...(beachBonusTikolones > 0 ? { tikolones: { increment: beachBonusTikolones } } : {})
         }
       });
 
@@ -321,6 +345,9 @@ export async function checkInAndAwardXP(lugarId: string, mode: string, localUser
         success: true, 
         xpAwarded, 
         bucketListBonus: bucketListBonusXp,
+        beachBonusTikolones,
+        beachPlaceName: existingLugar.nombre,
+        beachPlaceNameEn: existingLugar.nombre_en || existingLugar.nombre,
         newTotalXp, 
         newLevel, 
         limitReached, 

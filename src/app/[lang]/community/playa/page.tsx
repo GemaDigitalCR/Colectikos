@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, use } from "react";
 import Link from "next/link";
-import { loadBeachState, saveBeachState, saveBeachName } from "../../../../actions/playa";
+import { loadBeachState, saveBeachState, saveBeachName, claimBeachOfflineReward, claimBeachMissionReward } from "../../../../actions/playa";
 import { useProgress } from "../../../../context/ProgressContext";
 import { toast as sonnerToast } from "sonner";
 
@@ -38,22 +38,23 @@ interface BuildingDef {
   cap: number;
   pol: number;
   fit: number;
+  comm: number;
 }
 
 const B: Record<string, BuildingDef> = {
-  sombrilla:   { es: 'Sombrilla', en: 'Umbrella', w: 1, h: 1, cost: 100, attract: 2, cat: 'fun', cap: 15, pol: 1, fit: 1.2 },
-  palmera:     { es: 'Palmera', en: 'Palm Tree', w: 1, h: 1, cost: 50, attract: 3, cat: 'eco', cap: 0, pol: -5, fit: 1.35 },
-  pipas:       { es: 'Pipas y Copos', en: 'Coconut Water', w: 2, h: 1, cost: 150, attract: 5, cat: 'food', cap: 20, pol: 4, fit: .95 },
-  soda:        { es: 'Soda', en: 'Diner', w: 2, h: 2, cost: 300, attract: 10, cat: 'food', cap: 60, pol: 10, fit: 1.04 },
-  restaurante: { es: 'Restaurante', en: 'Restaurant', w: 3, h: 3, cost: 1200, attract: 50, cat: 'food', cap: 250, pol: 25, fit: 1.04 },
-  cabanas:     { es: 'Cabañas', en: 'Cabins', w: 2, h: 2, cost: 1000, attract: 60, cat: 'lodging', cap: 120, pol: 12, fit: 1.04 },
-  hotel:       { es: 'Hotel Boutique', en: 'Boutique Hotel', w: 3, h: 3, cost: 5000, attract: 300, cat: 'lodging', cap: 600, pol: 35, fit: 1.04 },
-  deportes:    { es: 'Alquiler Deportes', en: 'Sports Rental', w: 2, h: 2, cost: 400, attract: 20, cat: 'fun', cap: 40, pol: 10, fit: 1.04 },
-  surf:        { es: 'Lecciones Surf', en: 'Surf Lessons', w: 2, h: 2, cost: 350, attract: 15, cat: 'fun', cap: 30, pol: 5, fit: 1.04 },
-  artesanias:  { es: 'Artesanías', en: 'Crafts', w: 2, h: 1, cost: 200, attract: 8, cat: 'fun', cap: 20, pol: 5, fit: 1.02 },
-  inflable:    { es: 'Parque Inflable', en: 'Inflatable Park', w: 2, h: 2, cost: 1000, attract: 45, cat: 'fun', cap: 120, pol: 8, fit: 1.04 },
-  reciclaje1:  { es: 'Punto Ecológico', en: 'Eco Point', w: 1, h: 1, cost: 150, attract: 5, cat: 'eco', cap: 0, pol: -15, fit: 1.2 },
-  reciclaje2:  { es: 'Centro Reciclaje', en: 'Recycling Center', w: 1, h: 1, cost: 150, attract: 10, cat: 'eco', cap: 0, pol: -35, fit: 1.2 },
+  sombrilla:   { es: 'Sombrilla', en: 'Umbrella', w: 1, h: 1, cost: 100, attract: 2, cat: 'fun', cap: 15, pol: 1, fit: 1.2, comm: 2 },
+  palmera:     { es: 'Palmera', en: 'Palm Tree', w: 1, h: 1, cost: 50, attract: 3, cat: 'eco', cap: 0, pol: -5, fit: 1.35, comm: 0 },
+  pipas:       { es: 'Pipas y Copos', en: 'Coconut Water', w: 2, h: 1, cost: 150, attract: 5, cat: 'food', cap: 20, pol: 4, fit: .95, comm: 4 },
+  soda:        { es: 'Soda', en: 'Diner', w: 2, h: 2, cost: 300, attract: 10, cat: 'food', cap: 60, pol: 10, fit: 1.04, comm: 7 },
+  restaurante: { es: 'Restaurante', en: 'Restaurant', w: 3, h: 3, cost: 1200, attract: 50, cat: 'food', cap: 250, pol: 25, fit: 1.04, comm: 18 },
+  cabanas:     { es: 'Cabañas', en: 'Cabins', w: 2, h: 2, cost: 1000, attract: 60, cat: 'lodging', cap: 120, pol: 12, fit: 1.04, comm: 16 },
+  hotel:       { es: 'Hotel Boutique', en: 'Boutique Hotel', w: 3, h: 3, cost: 5000, attract: 300, cat: 'lodging', cap: 600, pol: 35, fit: 1.04, comm: 36 },
+  deportes:    { es: 'Alquiler Deportes', en: 'Sports Rental', w: 2, h: 2, cost: 400, attract: 20, cat: 'fun', cap: 40, pol: 10, fit: 1.04, comm: 9 },
+  surf:        { es: 'Lecciones Surf', en: 'Surf Lessons', w: 2, h: 2, cost: 350, attract: 15, cat: 'fun', cap: 30, pol: 5, fit: 1.04, comm: 8 },
+  artesanias:  { es: 'Artesanías', en: 'Crafts', w: 2, h: 1, cost: 200, attract: 8, cat: 'fun', cap: 20, pol: 5, fit: 1.02, comm: 5 },
+  inflable:    { es: 'Parque Inflable', en: 'Inflatable Park', w: 2, h: 2, cost: 1000, attract: 45, cat: 'fun', cap: 120, pol: 8, fit: 1.04, comm: 16 },
+  reciclaje1:  { es: 'Punto Ecológico', en: 'Eco Point', w: 1, h: 1, cost: 150, attract: 5, cat: 'eco', cap: 0, pol: -15, fit: 1.2, comm: 0 },
+  reciclaje2:  { es: 'Centro Reciclaje', en: 'Recycling Center', w: 1, h: 1, cost: 150, attract: 10, cat: 'eco', cap: 0, pol: -35, fit: 1.2, comm: 0 },
 };
 
 const ORDER = Object.keys(B);
@@ -124,7 +125,20 @@ const L: Record<string, Record<string, string>> = {
     report: 'Beach report', income: 'Income', arrivals: 'New visitors', perMin: 'about {n} per minute', leaving: 'Leaving: 5% every 10s',
     none: 'None yet', baseAtt: 'Appeal from buildings', modPol: 'Pollution ({n})', modOver: 'Overcrowding', modDens: 'Crowded sand ({n}% built)',
     effAtt: 'Appeal after penalties', capacity: 'Capacity', soundOn: 'Sound on', soundOff: 'Sound off', demoLoaded: 'Demo beach loaded.',
-    zoomIn: 'Zoom in', zoomOut: 'Zoom out', center: 'Center the beach', close: 'Close'
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', center: 'Center the beach', close: 'Close',
+    blueFlag: 'Ecological Blue Flag', blueFlagNone: 'Clean beach (0 pol) + Eco + 12 Appeal for 1★',
+    blueFlagBonus: '+{pct}% Tikolones bonus', activeEvent: 'Active Flash Event',
+    offlineTitle: 'While you were away...', offlineAway: 'Your beach kept running for {time}!',
+    offlineClaim: 'Collect Reward', offlineClaimed: 'Offline treasure collected! +{tik} Tikolones',
+    trashPop: 'Beach cleaned! +{n} Tikolones ♻️',
+    tipPop: 'Tip collected! +{n} Tikolones',
+    busetaEvent: '🚌 Tour bus arrived! +{n} visitors!',
+    turtlesEvent: '🐢 Sea turtle nesting! 2x Appeal',
+    longWeekendEvent: '☀️ Long weekend! 2x Tikolones',
+    missionClaim: 'Claim', missionDoneAll: 'All express goals complete! Aim for 5★ Blue Flag 🌊',
+    photoBtn: 'Beach Postcard', photoTitle: 'My Tiko Beach Postcard',
+    photoShare: 'Share Postcard', photoDownload: 'Download PNG',
+    photoSubtitle: 'Share your paradise with friends on WhatsApp or Instagram!'
   },
   es: {
     tiko: 'TIKO PLAYA', beach: 'Playa', back: 'Volver a Comunidad', tik: 'Tikolones', vis: 'Visitantes', att: 'Atractivo', pol: 'Contamin.',
@@ -149,7 +163,20 @@ const L: Record<string, Record<string, string>> = {
     report: 'Informe de la playa', income: 'Ingresos', arrivals: 'Nuevos visitantes', perMin: 'cerca de {n} por minuto', leaving: 'Se van: 5% cada 10s',
     none: 'Ninguno aún', baseAtt: 'Atractivo de los edificios', modPol: 'Contaminación ({n})', modOver: 'Sobrecupo', modDens: 'Arena saturada ({n}% construido)',
     effAtt: 'Atractivo con penalizaciones', capacity: 'Capacidad', soundOn: 'Sonido activado', soundOff: 'Sonido desactivado', demoLoaded: 'Playa de ejemplo cargada.',
-    zoomIn: 'Acercar', zoomOut: 'Alejar', center: 'Centrar la playa', close: 'Cerrar'
+    zoomIn: 'Acercar', zoomOut: 'Alejar', center: 'Centrar la playa', close: 'Cerrar',
+    blueFlag: 'Bandera Azul Ecológica', blueFlagNone: 'Playa limpia (0 cont.) + 1 Eco + 12 Atractivo para 1★',
+    blueFlagBonus: '+{pct}% bono de Tikolones', activeEvent: 'Evento Flash Activo',
+    offlineTitle: 'Mientras no estabas...', offlineAway: '¡Tu playa siguió recibiendo turistas durante {time}!',
+    offlineClaim: 'Cobrar Recompensa', offlineClaimed: '¡Cofre cobrado! +{tik} Tikolones',
+    trashPop: '¡Playa más limpia! +{n} Tikolones ♻️',
+    tipPop: '¡Propina cobrada! +{n} Tikolones',
+    busetaEvent: '🚌 ¡Llegó buseta de paseo! +{n} visitantes',
+    turtlesEvent: '🐢 ¡Desove de tortugas! Atractivo 2x',
+    longWeekendEvent: '☀️ ¡Finde largo en la playa! Tikolones 2x',
+    missionClaim: 'Cobrar', missionDoneAll: '¡Metas exprés listas! Apuntá a Bandera Azul 5★ 🌊',
+    photoBtn: 'Foto de mi Playa', photoTitle: 'Postal de mi Tiko Playa',
+    photoShare: 'Compartir Postal', photoDownload: 'Descargar PNG',
+    photoSubtitle: '¡Presumí tu paraíso tico en WhatsApp o Instagram!'
   }
 };
 
@@ -173,7 +200,106 @@ const I: Record<string, string> = {
   cloud: '<path d="M7 18.5a4.2 4.2 0 01-.7-8.3A5.6 5.6 0 0117 9a4.7 4.7 0 01.6 9.4z"/>',
   grid: '<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5 8-4.5"/>',
   coins: '<circle cx="9" cy="9" r="5.5"/><path d="M14.5 9.8a5.5 5.5 0 11-4.7 4.7"/>',
+  camera: '<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  download: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
+  flag: '<path d="M4 22V4"/><path d="M4 4h12l-2 5 2 5H4"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 010 5"/>',
 };
+
+interface ExpressMissionDef {
+  id: string;
+  es: string;
+  en: string;
+  tik: number;
+  xp: number;
+  target: number;
+  progress: (ctx: { items: any[]; visitors: number; blueFlagStars: number; trashCleaned: number; tipsCollected: number }) => number;
+}
+
+const EXPRESS_MISSIONS: ExpressMissionDef[] = [
+  {
+    id: 'm_first_build',
+    es: 'Construye tu primera estructura',
+    en: 'Build your first structure',
+    tik: 200,
+    xp: 15,
+    target: 1,
+    progress: (c) => c.items.length,
+  },
+  {
+    id: 'm_first_food',
+    es: 'Abre un negocio de comida (Pipas o Soda)',
+    en: 'Open a food spot (Coconuts or Diner)',
+    tik: 250,
+    xp: 20,
+    target: 1,
+    progress: (c) => c.items.filter(i => B[i.type]?.cat === 'food').length,
+  },
+  {
+    id: 'm_clean_3',
+    es: 'Limpia 3 residuos tocando la arena ♻️',
+    en: 'Clean 3 trash items on the sand ♻️',
+    tik: 200,
+    xp: 25,
+    target: 3,
+    progress: (c) => c.trashCleaned,
+  },
+  {
+    id: 'm_tips_3',
+    es: 'Cobra 3 burbujas de propina doradas 🪙',
+    en: 'Collect 3 golden tip bubbles 🪙',
+    tik: 250,
+    xp: 25,
+    target: 3,
+    progress: (c) => c.tipsCollected,
+  },
+  {
+    id: 'm_blue_flag_1',
+    es: 'Logra Bandera Azul 1★ (0 cont. + Eco)',
+    en: 'Earn 1★ Blue Flag (0 pol + Eco)',
+    tik: 400,
+    xp: 40,
+    target: 1,
+    progress: (c) => c.blueFlagStars,
+  },
+  {
+    id: 'm_vis_25',
+    es: 'Alcanza 25 visitantes en tu playa',
+    en: 'Reach 25 visitors on your beach',
+    tik: 600,
+    xp: 60,
+    target: 25,
+    progress: (c) => c.visitors,
+  },
+  {
+    id: 'm_lodging',
+    es: 'Construye Cabañas u Hotel Boutique',
+    en: 'Build Cabins or a Boutique Hotel',
+    tik: 800,
+    xp: 80,
+    target: 1,
+    progress: (c) => c.items.filter(i => B[i.type]?.cat === 'lodging').length,
+  },
+];
+
+function computeBlueFlagStars(att: number, pollution: number, ecoCount: number, visitors: number): number {
+  if (pollution > 0) return 0;
+  if (ecoCount >= 5 && att >= 500 && visitors >= 100) return 5;
+  if (ecoCount >= 4 && att >= 250 && visitors >= 55) return 4;
+  if (ecoCount >= 3 && att >= 110 && visitors >= 28) return 3;
+  if (ecoCount >= 2 && att >= 45 && visitors >= 12) return 2;
+  if (ecoCount >= 1 && att >= 12) return 1;
+  return 0;
+}
+
+function formatAwayTime(minutes: number, isEn: boolean): string {
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hrs <= 0) return `${mins}m`;
+  if (mins === 0) return `${hrs}h`;
+  return isEn ? `${hrs}h ${mins}m` : `${hrs}h ${mins}m`;
+}
 
 const ico = (n: string, style = '') => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="${style}">${I[n] || ''}</svg>`;
 const fico = (n: string, col: string) => `<svg class="i" viewBox="0 0 24 24" fill="${col}" stroke="${col}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[n] || ''}</svg>`;
@@ -279,8 +405,43 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       return null;
     };
 
+    // Interactive Micro-Gameplay & Mission Persistence State
+    let activeEvent: { kind: 'buseta' | 'turtles' | 'longweekend'; endsAt: number } | null = null;
+    const trashItems: Array<{ id: string; c: number; r: number; kind: 'bottle' | 'cup' | 'bag'; born: number; key: number }> = [];
+    const tipBubbles: Array<{ id: string; itemId: string; amount: number; born: number }> = [];
+    const completedMissions = new Set<string>();
+    let trashCleanedCount = 0;
+    let tipsCollectedCount = 0;
+    let comboCount = 0;
+    let lastCollectAt = 0;
+    let missionClaimBusy = false;
+
+    const loadLocalActivityStats = () => {
+      try {
+        const raw = localStorage.getItem('tiko_playa_activity_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.trashCleaned === 'number') trashCleanedCount = parsed.trashCleaned;
+          if (typeof parsed.tipsCollected === 'number') tipsCollectedCount = parsed.tipsCollected;
+          if (Array.isArray(parsed.completedMissions)) {
+            parsed.completedMissions.forEach((id: string) => completedMissions.add(id));
+          }
+        }
+      } catch {}
+    };
+    const saveLocalActivityStats = () => {
+      try {
+        localStorage.setItem('tiko_playa_activity_v1', JSON.stringify({
+          trashCleaned: trashCleanedCount,
+          tipsCollected: tipsCollectedCount,
+          completedMissions: Array.from(completedMissions),
+        }));
+      } catch {}
+    };
+    loadLocalActivityStats();
+
     const derive = () => {
-      let o = 0, att = 0, pol = 0;
+      let o = 0, att = 0, pol = 0, ecoCount = 0, commBase = 0;
       const cap = { lodging: 0, food: 0, fun: 0 };
       for (const it of stateRef.current.items) {
         const b = B[it.type];
@@ -288,12 +449,15 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         o += b.w * b.h;
         att += b.attract;
         pol += b.pol;
+        commBase += b.comm;
+        if (b.cat === 'eco') ecoCount += 1;
         if (cap[b.cat as keyof typeof cap] != null) cap[b.cat as keyof typeof cap] += b.cap;
       }
       if (moving) {
         const b = B[moving.type];
         if (b) {
-          o += b.w * b.h; att += b.attract; pol += b.pol;
+          o += b.w * b.h; att += b.attract; pol += b.pol; commBase += b.comm;
+          if (b.cat === 'eco') ecoCount += 1;
           if (cap[b.cat as keyof typeof cap] != null) cap[b.cat as keyof typeof cap] += b.cap;
         }
       }
@@ -306,8 +470,23 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       const any = over.lodging || over.food || over.fun;
       const pollution = Math.max(0, pol);
       const pf = Math.max(.1, 1 - .005 * pollution);
+      const blueFlagStars = computeBlueFlagStars(att, pollution, ecoCount, v);
+      const blueFlagMult = 1 + blueFlagStars * 0.2;
+      const nowMs = Date.now();
+      const eventLive = activeEvent && activeEvent.endsAt > nowMs ? activeEvent : null;
+      const eventAttMult = (eventLive?.kind === 'turtles' && pollution === 0) ? 2 : 1;
+      const eventIncMult = eventLive?.kind === 'longweekend' ? 2 : 1;
+
       const eff = Math.floor(att * df * (any ? .1 : 1) * pf);
-      return { dens, df, caps, over, any, att, pollution, pf, eff, income: Math.floor(2 * Math.pow(v, .4)) };
+      const visIncome = v > 0 ? Math.floor(4 * Math.pow(v, 0.56)) : 0;
+      const commIncome = v > 0 ? Math.min(commBase, Math.ceil(v * 1.4) + 4) : Math.ceil(commBase * 0.25);
+      const hasAnyBuilding = stateRef.current.items.length > 0;
+      const income = hasAnyBuilding ? Math.max(4, Math.round((visIncome + commIncome) * blueFlagMult * eventIncMult)) : 0;
+
+      return {
+        dens, df, caps, over, any, att, pollution, pf, eff, income,
+        ecoCount, blueFlagStars, blueFlagMult, eventAttMult, eventIncMult
+      };
     };
 
     // Synthesized Sound Effects
@@ -877,13 +1056,14 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         }
       }
 
-      // 7. Depth Sorted Objects (Decor, Walkers, Buildings)
+      // 7. Depth Sorted Objects (Decor, Trash, Walkers, Buildings)
       const list: any[] = [];
       for (const d of DECOR) {
         const p = iso(d.c, d.r);
         if (p.x < X0 - 70 || p.x > X1 + 70 || p.y < Y0 - 10 || p.y > Y1 + 150) continue;
         list.push(d);
       }
+      for (const tr of trashItems) list.push({ k: 'trash', ...tr });
       for (const it of stateRef.current.items) list.push(it);
       for (const w of walkers) list.push(w);
       list.sort((a, b) => a.key - b.key);
@@ -891,6 +1071,64 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       for (const o of list) {
         if (o.wk) {
           drawWalker(o, t2);
+        } else if (o.k === 'trash') {
+          const p = iso(o.c + 0.5, o.r + 0.5);
+          const pulse = 0.5 + 0.5 * Math.sin(t2 * 4.5 + o.c);
+          // Anillo suave turquesa/esmeralda que invita a tocar para limpiar
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, 17 + pulse * 5, 9 + pulse * 2.5, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(16, 185, 129, ${0.18 + pulse * 0.14})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.7 + pulse * 0.25})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Sombra en la arena
+          ctx.fillStyle = 'rgba(60, 35, 10, .25)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 1, 9, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const bob = Math.sin(t2 * 3.5 + o.r) * 1.6;
+          if (o.kind === 'bottle') {
+            // Botellita plástica celeste reciclable
+            ctx.translate(p.x, p.y - 5 + bob);
+            ctx.rotate(-0.35);
+            ctx.fillStyle = '#38bdf8';
+            ctx.strokeStyle = '#0369a1';
+            ctx.lineWidth = 1.6;
+            rrect(ctx, -6, -4, 12, 8, 3);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(6, -2.5, 3, 5);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(-2.5, -3.5, 5, 7);
+          } else if (o.kind === 'cup') {
+            // Vaso desechable con pajilla
+            ctx.translate(p.x, p.y - 6 + bob);
+            ctx.fillStyle = '#fef3c7';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-5.5, -5); ctx.lineTo(5.5, -5); ctx.lineTo(4, 5); ctx.lineTo(-4, 5); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(1, -5); ctx.lineTo(4, -11); ctx.stroke();
+          } else {
+            // Empaque/bolsa arrugada
+            ctx.translate(p.x, p.y - 5 + bob);
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
         } else if (o.k === 'bush') {
           const p = iso(o.c, o.r), w = 50 * o.s;
           ctx.drawImage(BUSH[o.v], p.x - w / 2, p.y - w * .72, w, w * .8125);
@@ -953,6 +1191,56 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         }
       }
 
+      // 8b. Interactive Tip Bubbles Floating Above Commercial Buildings
+      if (mode !== 'place' && mode !== 'move') {
+        for (const tb of tipBubbles) {
+          const it = stateRef.current.items.find(i => i.id === tb.itemId);
+          if (!it) continue;
+          const g = geom(it.type, it.c, it.r);
+          const bob = Math.sin(t2 * 4.2 + tb.born * 0.003) * 4.5;
+          const bx = g.cx;
+          const by = g.by - g.dh - 18 + bob;
+
+          ctx.save();
+          // Aura dorada pulsante
+          const glow = 0.5 + 0.5 * Math.sin(t2 * 5 + tb.born);
+          ctx.fillStyle = `rgba(251, 191, 36, ${0.26 + glow * 0.16})`;
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 28 + glow * 3, 17 + glow * 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Píldora principal
+          rrect(ctx, bx - 25, by - 13, 50, 25, 12.5);
+          ctx.fillStyle = '#fffbeb';
+          ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = '#f59e0b';
+          ctx.stroke();
+
+          // Piquito hacia el edificio
+          ctx.beginPath();
+          ctx.moveTo(bx - 5, by + 11.5);
+          ctx.lineTo(bx + 5, by + 11.5);
+          ctx.lineTo(bx, by + 17.5);
+          ctx.closePath();
+          ctx.fillStyle = '#f59e0b';
+          ctx.fill();
+
+          // Moneda Tikolón dentro de la burbuja
+          ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.arc(bx - 12, by + 0.4, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(bx - 12, by - 0.5, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#92400e'; ctx.fillRect(bx - 14.5, by - 2.6, 5, 1.5); ctx.fillRect(bx - 12.75, by - 2.6, 1.5, 5.2);
+
+          // Monto
+          ctx.font = '800 12px system-ui, sans-serif';
+          ctx.fillStyle = '#78350f';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('+' + tb.amount, bx - 3, by);
+          ctx.restore();
+        }
+      }
+
       // 9. Floating Effects & Coins
       for (let i = fx.length - 1; i >= 0; i--) {
         const f = fx[i], u = (now - f.t0) / (f.k === 'coin' ? 1500 : 600);
@@ -998,6 +1286,111 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
     };
 
     let lastTime = 0;
+    let trashSpawnAcc = 10; // El primero aparece a los ~5s tras construir
+    let tipSpawnAcc = 8;    // La primera propina aparece a los ~9s
+    let flashEventAcc = 90; // Primer evento flash a los ~45s de sesión activa
+    let eventBannerSec = -1;
+    let flashEventIndex = 0;
+
+    const spawnTrash = () => {
+      if (stateRef.current.items.length === 0 || trashItems.length >= 3) return;
+      const sp = freeTile();
+      if (!sp) return;
+      if (trashItems.some(tr => tr.c === sp.c && tr.r === sp.r)) return;
+      const kinds: Array<'bottle' | 'cup' | 'bag'> = ['bottle', 'cup', 'bag'];
+      trashItems.push({
+        id: uid(),
+        c: sp.c,
+        r: sp.r,
+        kind: kinds[(Math.random() * kinds.length) | 0],
+        born: performance.now(),
+        key: sp.c + sp.r + 0.5,
+      });
+    };
+
+    const spawnTipBubble = () => {
+      if (tipBubbles.length >= 2) return;
+      const eligible = stateRef.current.items.filter(it => {
+        const b = B[it.type];
+        return b && b.comm > 0 && !tipBubbles.some(tb => tb.itemId === it.id);
+      });
+      if (eligible.length === 0) return;
+      const pickItem = eligible[(Math.random() * eligible.length) | 0];
+      const b = B[pickItem.type];
+      const baseTip = Math.max(25, Math.min(80, Math.round(20 + b.comm * 1.8 + Math.random() * 14)));
+      tipBubbles.push({
+        id: uid(),
+        itemId: pickItem.id,
+        amount: baseTip,
+        born: performance.now(),
+      });
+    };
+
+    const updateEventBanner = () => {
+      const el = $('#eventBanner');
+      if (!el) return;
+      const nowMs = Date.now();
+      if (!activeEvent || activeEvent.endsAt <= nowMs) {
+        if (activeEvent) {
+          activeEvent = null;
+          refresh();
+        }
+        el.hidden = true;
+        return;
+      }
+      const rem = Math.max(0, Math.ceil((activeEvent.endsAt - nowMs) / 1000));
+      const label = activeEvent.kind === 'turtles'
+        ? t('turtlesEvent')
+        : activeEvent.kind === 'longweekend'
+          ? t('longWeekendEvent')
+          : t('busetaEvent', { n: 8 });
+      el.hidden = false;
+      el.className = `event-pill ${activeEvent.kind}`;
+      el.innerHTML = `<span class="ev-txt">${esc(label)}</span><span class="ev-time">${rem}s</span>`;
+    };
+
+    const triggerFlashEvent = () => {
+      if (stateRef.current.items.length === 0) return;
+      const d = derive();
+      const order: Array<'buseta' | 'turtles' | 'longweekend'> = ['buseta', 'longweekend', 'turtles'];
+      let kind = order[flashEventIndex % order.length];
+      flashEventIndex += 1;
+      // Si la playa tiene contaminación, Desove de Tortugas cambia a Finde Largo
+      if (kind === 'turtles' && d.pollution > 0) kind = 'longweekend';
+
+      if (kind === 'buseta') {
+        const minCap = Math.min(d.caps.lodging, d.caps.food, d.caps.fun);
+        const room = Math.max(0, minCap - stateRef.current.visitors);
+        const added = Math.min(8, Math.max(room > 0 ? 1 : 0, room));
+        if (added > 0) {
+          stateRef.current.visitors += added;
+          snd('reward');
+          showToast(t('busetaEvent', { n: added }), 'good', true, 4800);
+          const center = iso(12.5, 13.5);
+          burst(center.x, center.y);
+          refresh();
+          syncDb(added);
+        } else {
+          // Si ya está al tope de capacidad, dar Finde Largo en su lugar
+          kind = 'longweekend';
+        }
+      }
+
+      if (kind === 'turtles') {
+        activeEvent = { kind: 'turtles', endsAt: Date.now() + 30000 };
+        snd('reward');
+        showToast(t('turtlesEvent') + ' (30s)', 'good', true, 4800);
+        updateEventBanner();
+        refresh();
+      } else if (kind === 'longweekend') {
+        activeEvent = { kind: 'longweekend', endsAt: Date.now() + 45000 };
+        snd('reward');
+        showToast(t('longWeekendEvent') + ' (45s)', 'good', true, 4800);
+        updateEventBanner();
+        refresh();
+      }
+    };
+
     const frame = (now: number) => {
       if (!isMounted) return;
       const dt = Math.min(.1, (now - lastTime) / 1000 || 0);
@@ -1021,6 +1414,38 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         if (g.y < 60 || g.y > 900) g.vy *= -1;
       }
 
+      // Limpiar burbujas cuya estructura fue vendida
+      for (let i = tipBubbles.length - 1; i >= 0; i--) {
+        if (!stateRef.current.items.some(it => it.id === tipBubbles[i].itemId)) {
+          tipBubbles.splice(i, 1);
+        }
+      }
+
+      if (stateRef.current.items.length > 0) {
+        trashSpawnAcc += dt;
+        if (trashSpawnAcc >= 15) {
+          trashSpawnAcc = 0;
+          spawnTrash();
+        }
+        tipSpawnAcc += dt;
+        if (tipSpawnAcc >= 17) {
+          tipSpawnAcc = 0;
+          spawnTipBubble();
+        }
+        flashEventAcc += dt;
+        if (flashEventAcc >= 135) {
+          flashEventAcc = 0;
+          triggerFlashEvent();
+        }
+      }
+
+      // Actualizar contador regresivo de Evento Flash cada segundo
+      const curSec = Math.floor(now / 1000);
+      if (curSec !== eventBannerSec) {
+        eventBannerSec = curSec;
+        if (activeEvent) updateEventBanner();
+      }
+
       tickAcc += dt;
       if (tickAcc >= 10) {
         tickAcc -= 10;
@@ -1034,7 +1459,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       animId = requestAnimationFrame(frame);
     };
 
-    // Game Economy Tick
+    // Game Economy Tick (Rebalanced for Engaging Pacing + Bandera Azul + Flash Events)
     const tick = () => {
       const d = derive(), v = stateRef.current.visitors;
       let h = 0;
@@ -1050,11 +1475,12 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         h = -Math.floor(.05 * v);
         if (h === 0) h = -1;
       } else if (d.eff > 0 && !d.any) {
-        const e = Math.log2(d.eff + 1) / 15;
+        const effBoosted = d.eff * d.eventAttMult;
+        const e = Math.min(6, Math.max(0.55, Math.log2(effBoosted + 1) * 0.42));
         h = Math.floor(e);
         if (Math.random() < e - h) h += 1;
       }
-      const inc = Math.floor(2 * Math.pow(v, .4)) + ((Math.random() < .3 && v > 0) ? 1 : 0);
+      const inc = d.income;
       if (h !== 0 || inc > 0) {
         stateRef.current.visitors = Math.max(0, v + h);
         stateRef.current.tik += inc;
@@ -1062,7 +1488,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         syncDb(h > 0 ? h : 0);
         if (inc > 0) {
           snd('coin');
-          const src = stateRef.current.items.filter(i => B[i.type]?.cap > 0);
+          const src = stateRef.current.items.filter(i => B[i.type]?.comm > 0);
           const n = Math.min(4, src.length);
           for (let i = 0; i < n; i++) {
             const it = src[(Math.random() * src.length) | 0], g = geom(it.type, it.c, it.r);
@@ -1274,6 +1700,67 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         }
         return;
       }
+
+      // 1. Cobrar burbujas de propina doradas (prioridad antes de seleccionar el edificio)
+      const nowPerf = performance.now();
+      for (let i = tipBubbles.length - 1; i >= 0; i--) {
+        const tb = tipBubbles[i];
+        const it = stateRef.current.items.find(x => x.id === tb.itemId);
+        if (!it) continue;
+        const g = geom(it.type, it.c, it.r);
+        const bx = g.cx;
+        const by = g.by - g.dh - 18;
+        if (Math.abs(w.x - bx) < 38 && Math.abs(w.y - by) < 30) {
+          tipBubbles.splice(i, 1);
+          const d = derive();
+          if (nowPerf - lastCollectAt < 16000) comboCount = Math.min(3, comboCount + 1);
+          else comboCount = 1;
+          lastCollectAt = nowPerf;
+          const totalGain = Math.round(tb.amount * comboCount * d.eventIncMult);
+          stateRef.current.tik += totalGain;
+          tipsCollectedCount += 1;
+          saveLocalActivityStats();
+          burst(bx, by);
+          coinPop(bx, by - 4, comboCount > 1 ? `+${totalGain} 🔥x${comboCount}` : `+${totalGain}`);
+          snd(comboCount > 1 ? 'reward' : 'coin');
+          if (navigator.vibrate) navigator.vibrate(10);
+          showToast(
+            t('tipPop', { n: fmt(totalGain) }) + (comboCount > 1 ? ` (Combo x${comboCount} 🔥)` : ''),
+            'good',
+            false,
+            2200
+          );
+          refresh();
+          syncDb();
+          return;
+        }
+      }
+
+      // 2. Limpiar basurita reciclable en la arena
+      for (let i = trashItems.length - 1; i >= 0; i--) {
+        const tr = trashItems[i];
+        const p = iso(tr.c + 0.5, tr.r + 0.5);
+        if (Math.abs(w.x - p.x) < 34 && Math.abs(w.y - (p.y - 4)) < 28) {
+          trashItems.splice(i, 1);
+          const d = derive();
+          if (nowPerf - lastCollectAt < 16000) comboCount = Math.min(3, comboCount + 1);
+          else comboCount = 1;
+          lastCollectAt = nowPerf;
+          const gain = Math.round(25 * d.eventIncMult);
+          stateRef.current.tik += gain;
+          trashCleanedCount += 1;
+          saveLocalActivityStats();
+          burst(p.x, p.y - 10);
+          coinPop(p.x, p.y - 16, `+${gain} ♻️`);
+          snd('coin');
+          if (navigator.vibrate) navigator.vibrate(8);
+          showToast(t('trashPop', { n: fmt(gain) }), 'good', false, 2000);
+          refresh();
+          syncDb();
+          return;
+        }
+      }
+
       const it = pick(w.x, w.y);
       if (it) {
         select(it);
@@ -1401,16 +1888,19 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         </button>
         <div class="dash-meters">${['lodging', 'food', 'fun'].map(c => `<div class="m" id="m_${c}" title="${t(c)}">${ico(CAT[c as keyof typeof CAT].ic, 'color:' + CAT[c as keyof typeof CAT].col)}<div class="bar"><i style="background:${CAT[c as keyof typeof CAT].col}"></i></div><span></span></div>`).join('')}</div>
       </div>
+      <div class="mission-bar" id="missionBar"></div>
+      <div class="event-pill" id="eventBanner" hidden></div>
       <div id="toasts" aria-live="polite"></div>`;
 
       const mapctlEl = $('#mapctl');
       if (mapctlEl) {
-        mapctlEl.innerHTML = `<button class="ib" id="zOut" aria-label="${t('zoomOut')}">${ico('minus')}</button><button class="ib" id="zIn" aria-label="${t('zoomIn')}">${ico('plus')}</button><button class="ib" id="zFit" aria-label="${t('center')}">${ico('target')}</button>`;
+        mapctlEl.innerHTML = `<button class="ib photo-btn" id="bPhoto" aria-label="${t('photoBtn')}" title="${t('photoBtn')}">${ico('camera')}</button><button class="ib" id="zOut" aria-label="${t('zoomOut')}">${ico('minus')}</button><button class="ib" id="zIn" aria-label="${t('zoomIn')}">${ico('plus')}</button><button class="ib" id="zFit" aria-label="${t('center')}">${ico('target')}</button>`;
       }
 
       const bName = $('#bName'); if (bName) bName.onclick = openRename;
       const bHelp = $('#bHelp'); if (bHelp) bHelp.onclick = openHelp;
       const bStats = $('#bStats'); if (bStats) bStats.onclick = openReport;
+      const bPhoto = $('#bPhoto'); if (bPhoto) bPhoto.onclick = openPhotoModal;
       const bSound = $('#bSound');
       if (bSound) {
         bSound.onclick = () => {
@@ -1588,7 +2078,113 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         bSound.innerHTML = ico(stateRef.current.sound ? 'sound' : 'mute');
         bSound.setAttribute('aria-label', t(stateRef.current.sound ? 'soundOn' : 'soundOff'));
       }
+      renderMissionBar(d);
+      updateEventBanner();
       updateHint();
+    };
+
+    const getLocalUsername = () => {
+      let localUsername = localStorage.getItem('localUsername') || undefined;
+      const profileData = localStorage.getItem('userProfileData');
+      if (profileData) {
+        try {
+          const parsed = JSON.parse(profileData);
+          if (parsed.username) localUsername = parsed.username;
+        } catch {}
+      }
+      return localUsername;
+    };
+
+    const claimMission = async (m: ExpressMissionDef) => {
+      if (missionClaimBusy || completedMissions.has(m.id)) return;
+      missionClaimBusy = true;
+      try {
+        const res = await claimBeachMissionReward(m.id, getLocalUsername());
+        completedMissions.add(m.id);
+        saveLocalActivityStats();
+
+        if (res && res.success) {
+          stateRef.current.tik += res.tikolonesAwarded || m.tik;
+          snd('reward');
+          const center = iso(12.5, 13.5);
+          burst(center.x, center.y);
+          coinPop(center.x, center.y - 20, `+${res.tikolonesAwarded || m.tik}`);
+          if (updateLocalXp && res.newTotalXp !== undefined && res.newLevel !== undefined) {
+            updateLocalXp(res.newTotalXp, res.newLevel);
+          }
+          if (refreshGamification) refreshGamification();
+          sonnerToast.success(
+            lang === 'en'
+              ? `🎯 Goal Complete! +${m.tik} Tikolones & +${m.xp} XP!`
+              : `🎯 ¡Meta cumplida! +${m.tik} Tikolones y +${m.xp} XP`,
+            { icon: '🏆', duration: 5500 }
+          );
+        } else if (res && res.alreadyClaimed) {
+          showToast(lang === 'en' ? 'Goal synced!' : '¡Meta ya sincronizada!', 'good');
+        } else {
+          // Modo invitado sin sesión: igual premiar Tikolones locales
+          stateRef.current.tik += m.tik;
+          snd('reward');
+          showToast(`+${m.tik} Tikolones 🎯`, 'good', true, 3200);
+        }
+        refresh();
+        syncDb();
+      } catch (err) {
+        console.warn('Error cobrando misión:', err);
+      } finally {
+        missionClaimBusy = false;
+      }
+    };
+
+    const renderMissionBar = (d: ReturnType<typeof derive>) => {
+      const bar = $('#missionBar');
+      if (!bar) return;
+
+      const starsHtml = d.blueFlagStars > 0
+        ? `<button class="bf-badge on" id="bBlueFlag" title="${t('blueFlag')}">🏳️ ${d.blueFlagStars}★ <b>+${d.blueFlagStars * 20}%</b></button>`
+        : `<button class="bf-badge" id="bBlueFlag" title="${t('blueFlag')}">🌱 0★</button>`;
+
+      const activeMission = EXPRESS_MISSIONS.find(m => !completedMissions.has(m.id));
+      let rightHtml = '';
+
+      if (!activeMission) {
+        rightHtml = `<div class="m-info"><span class="m-txt">${esc(t('missionDoneAll'))}</span></div>`;
+      } else {
+        const cur = Math.min(
+          activeMission.target,
+          activeMission.progress({
+            items: stateRef.current.items,
+            visitors: stateRef.current.visitors,
+            blueFlagStars: d.blueFlagStars,
+            trashCleaned: trashCleanedCount,
+            tipsCollected: tipsCollectedCount,
+          })
+        );
+        const ready = cur >= activeMission.target;
+        const pct = Math.min(100, Math.round((cur / activeMission.target) * 100));
+        const title = lang === 'en' ? activeMission.en : activeMission.es;
+
+        if (ready) {
+          rightHtml = `<div class="m-info"><span class="m-txt ready">${esc(title)}</span></div>
+            <button class="m-claim" id="bClaimMission">${ico('gift')}${t('missionClaim')} +${activeMission.tik} · +${activeMission.xp}XP</button>`;
+        } else {
+          rightHtml = `<div class="m-info">
+            <div class="m-top"><span class="m-txt">${esc(title)}</span><span class="m-cnt">${cur}/${activeMission.target}</span></div>
+            <div class="m-prog"><i style="width:${pct}%"></i></div>
+          </div>
+          <span class="m-rew">+${activeMission.tik}🪙</span>`;
+        }
+      }
+
+      bar.innerHTML = `${starsHtml}${rightHtml}`;
+
+      const bfBtn = $('#bBlueFlag');
+      if (bfBtn) bfBtn.onclick = openReport;
+
+      const claimBtn = $('#bClaimMission');
+      if (claimBtn && activeMission) {
+        claimBtn.onclick = () => claimMission(activeMission);
+      }
     };
 
     const showToast = (msg: string, kind = '', otico = false, ms = 2400) => {
@@ -1655,20 +2251,20 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
             : "Monitorea los 3 medidores arriba: Hospedaje (cabañas), Alimentación (sodas) y Diversión (surf). ¡Si alguno se llena, los visitantes se van!"
         },
         {
-          emoji: '🌴',
+          emoji: '♻️',
           bg: '#dcfce7',
-          title: isEn ? "4. Clean & Eco-Friendly Beach" : "4. Playa Limpia y Ecológica",
+          title: isEn ? "4. Tap Trash, Collect Tips & Blue Flag" : "4. Limpia la Arena, Cobra Propinas y Bandera Azul",
           desc: isEn 
-            ? "Commercial spots generate trash. High pollution ruins appeal! Plant Palm Trees and place Recycling Points to eliminate trash." 
-            : "Los comercios generan basura. Si la contaminación sube, el atractivo baja. Planta Palmeras y Puntos de Reciclaje para limpiarla."
+            ? "Tap plastic on the sand (+25) and golden tip bubbles above businesses for x2/x3 combos! Keep Pollution at 0 with Eco items to earn Blue Flag (1★–5★) for up to +100% Tikolones!" 
+            : "Toca la basurita en la arena (+25) y las burbujas doradas sobre tus negocios para combos x2/x3. ¡Mantén 0 contaminación con Eco para ganar Bandera Azul (1★–5★) y hasta +100% Tikolones!"
         },
         {
           emoji: '🏆',
           bg: '#ede9fe',
-          title: isEn ? "5. Earn Real XP for your Passport!" : "5. ¡Gana XP para tu Pasaporte Digital!",
+          title: isEn ? "5. Earn Real XP + Beach Postcard Bonus!" : "5. ¡Gana XP Real + Bono por Postales de Playa!",
           desc: isEn 
-            ? "Turn beach success into real explorer progress! Earn XP every 50 visitors, plus huge bonus bags (+25 to +200 XP) at 10, 25, 50 & 100 visitors!" 
-            : "¡Convierte tus visitantes en progreso real! Gana XP cada 50 visitantes, más bolsas de hasta +200 XP al alcanzar 10, 25, 50 y 100 visitantes."
+            ? "Complete Express Goals & visitor milestones for real Passport XP. Plus, every Beach postcard you unlock in the main Colectikos album gives you +300 Tikolones!" 
+            : "Completa Metas Exprés e hitos de visitantes para ganar XP real. Además, ¡cada postal de Playa que desbloquees en tu álbum te regala +300 Tikolones aquí!"
         }
       ];
 
@@ -1732,6 +2328,9 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           stateRef.current.visitors = 0;
           stateRef.current.name = 'Playa Tikolones';
           walkers.length = 0;
+          trashItems.length = 0;
+          tipBubbles.length = 0;
+          activeEvent = null;
           rebuild();
           syncDb();
           refresh();
@@ -1745,11 +2344,38 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       const d = derive(), pct = (x: number) => Math.round(x * 100) + '%';
       let arr = '';
       if (d.any && stateRef.current.visitors > 10) arr = `<b class="neg">${t('leaving')}</b>`;
-      else if (d.eff > 0 && !d.any) arr = `<b class="pos">${t('perMin', { n: (Math.log2(d.eff + 1) / 15 * 6).toFixed(1) })}</b>`;
-      else arr = `<b>${t('none')}</b>`;
+      else if (d.eff > 0 && !d.any) {
+        const ratePerTick = Math.min(6, Math.max(0.55, Math.log2(d.eff * d.eventAttMult + 1) * 0.42));
+        arr = `<b class="pos">${t('perMin', { n: (ratePerTick * 6).toFixed(1) })}</b>`;
+      } else arr = `<b>${t('none')}</b>`;
+
+      const bfStarsStr = d.blueFlagStars > 0 ? '★'.repeat(d.blueFlagStars) + '☆'.repeat(5 - d.blueFlagStars) : '☆☆☆☆☆';
+      const nextBfHint = d.blueFlagStars === 0
+        ? t('blueFlagNone')
+        : d.blueFlagStars === 1
+          ? (lang === 'en' ? 'Next (2★): 0 pol · 2 Eco · 45 Appeal · 12 Visitors' : 'Siguiente (2★): 0 cont. · 2 Eco · 45 Atractivo · 12 Visitantes')
+          : d.blueFlagStars === 2
+            ? (lang === 'en' ? 'Next (3★): 0 pol · 3 Eco · 110 Appeal · 28 Visitors' : 'Siguiente (3★): 0 cont. · 3 Eco · 110 Atractivo · 28 Visitantes')
+            : d.blueFlagStars === 3
+              ? (lang === 'en' ? 'Next (4★): 0 pol · 4 Eco · 250 Appeal · 55 Visitors' : 'Siguiente (4★): 0 cont. · 4 Eco · 250 Atractivo · 55 Visitantes')
+              : d.blueFlagStars === 4
+                ? (lang === 'en' ? 'Next (5★): 0 pol · 5 Eco · 500 Appeal · 100 Visitors' : 'Siguiente (5★): 0 cont. · 5 Eco · 500 Atractivo · 100 Visitantes')
+                : (lang === 'en' ? 'Maximum 5★ Ecological Prestige reached! 🌊' : '¡Máximo galardón ecológico 5★ alcanzado! 🌊');
 
       let h = head(t('report'), true);
+      h += `<div class="bf-card ${d.blueFlagStars > 0 ? 'lit' : ''}">
+        <div class="bf-card-top">
+          <span>🏳️ ${t('blueFlag')}</span>
+          <strong>${bfStarsStr}</strong>
+        </div>
+        <div class="bf-card-sub">${d.blueFlagStars > 0 ? t('blueFlagBonus', { pct: d.blueFlagStars * 20 }) : t('blueFlagNone')}</div>
+        ${d.blueFlagStars > 0 ? `<div class="bf-card-next">${esc(nextBfHint)}</div>` : ''}
+      </div>`;
+
       h += `<div class="kv"><span>${t('income')}</span><b class="pos">+${d.income} ${t('tik')} ${t('per10')}</b></div><div class="kv"><span>${t('arrivals')}</span>${arr}</div>`;
+      if (d.eventIncMult > 1 || d.eventAttMult > 1) {
+        h += `<div class="kv"><span>${t('activeEvent')}</span><b class="pos">${d.eventIncMult > 1 ? '2x Tikolones ☀️' : '2x Atractivo 🐢'}</b></div>`;
+      }
       h += `<div class="sub">${t('att')}</div><div class="kv"><span>${t('baseAtt')}</span><b>${fmt(d.att)}</b></div>`;
       if (d.pollution > 0) h += `<div class="kv"><span>${t('modPol', { n: d.pollution })}</span><b class="neg">−${pct(1 - d.pf)}</b></div>`;
       if (d.any) h += `<div class="kv"><span>${t('modOver')}</span><b class="neg">−90%</b></div>`;
@@ -1759,6 +2385,221 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         h += `<div class="kv"><span style="display:flex;gap:6px;align-items:center;color:${CAT[c].col}">${ico(CAT[c].ic)}${t(c)}</span><b class="${d.over[c] ? 'neg' : ''}">${fmt(stateRef.current.visitors)} / ${fmt(d.caps[c])}</b></div>`;
       }
       openModal(h);
+    };
+
+    const openOfflineModal = (reward: { minutesAway: number; tikolones: number; visitors: number; blueFlagStars: number }) => {
+      const isEn = lang === 'en';
+      const timeTxt = formatAwayTime(reward.minutesAway, isEn);
+      openModal(
+        head(t('offlineTitle'), true) +
+        `<div class="offline-box">
+          <p class="offline-sub">${esc(t('offlineAway', { time: timeTxt }))}</p>
+          <div class="offline-grid">
+            <div class="offline-stat gold">
+              <span>🪙</span>
+              <strong>+${fmt(reward.tikolones)}</strong>
+              <small>${t('tik')}</small>
+            </div>
+            <div class="offline-stat green">
+              <span>🏖️</span>
+              <strong>+${fmt(reward.visitors)}</strong>
+              <small>${t('vis')}</small>
+            </div>
+          </div>
+          ${reward.blueFlagStars > 0 ? `<div class="offline-bf">🏳️ ${t('blueFlag')} ${reward.blueFlagStars}★ (+${reward.blueFlagStars * 20}%)</div>` : ''}
+          <button class="btn warn" id="bClaimOffline" style="width:100%;margin-top:12px">${ico('gift')}${t('offlineClaim')}</button>
+        </div>`
+      );
+
+      const btn = $('#bClaimOffline') as HTMLButtonElement | null;
+      if (btn) {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            const res = await claimBeachOfflineReward(reward.tikolones, reward.visitors, getLocalUsername());
+            if (res && res.success) {
+              stateRef.current.tik = res.newTikolones ?? (stateRef.current.tik + reward.tikolones);
+              stateRef.current.visitors = res.newVisitors ?? (stateRef.current.visitors + reward.visitors);
+              if (res.xpAwarded && res.xpAwarded > 0) {
+                if (updateLocalXp && res.newTotalXp !== undefined && res.newLevel !== undefined) {
+                  updateLocalXp(res.newTotalXp, res.newLevel);
+                }
+                if (refreshGamification) refreshGamification();
+              }
+            } else {
+              stateRef.current.tik += reward.tikolones;
+              stateRef.current.visitors += reward.visitors;
+            }
+            snd('reward');
+            const center = iso(12.5, 13.5);
+            burst(center.x, center.y);
+            coinPop(center.x, center.y - 24, `+${fmt(reward.tikolones)}`);
+            refresh();
+            closeModal();
+            showToast(t('offlineClaimed', { tik: fmt(reward.tikolones) }), 'good', true, 4200);
+          } catch (err) {
+            console.warn('Error cobrando cofre offline:', err);
+            closeModal();
+          }
+        };
+      }
+    };
+
+    const openPhotoModal = () => {
+      const d = derive();
+      const isEn = lang === 'en';
+      // Construir postal 1080x1350 (4:5 vertical ideal para WhatsApp / Instagram)
+      const out = document.createElement('canvas');
+      out.width = 1080;
+      out.height = 1350;
+      const g = out.getContext('2d');
+      if (!g) return;
+
+      // Fondo tropical cálido
+      const bg = g.createLinearGradient(0, 0, 0, 1350);
+      bg.addColorStop(0, '#065f46');
+      bg.addColorStop(0.5, '#0d9488');
+      bg.addColorStop(1, '#0f4f2c');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1080, 1350);
+
+      // Tarjeta Polaroid crema
+      const cardX = 56, cardY = 56, cardW = 968, cardH = 1238;
+      g.save();
+      g.fillStyle = '#fff8e8';
+      rrect(g, cardX, cardY, cardW, cardH, 42);
+      g.fill();
+      g.restore();
+
+      // Header de la postal
+      const beachTitle = `${t('beach')} ${stateRef.current.name}`;
+      if (ok(IMG.otico)) {
+        g.save();
+        g.beginPath();
+        g.arc(146, 148, 50, 0, Math.PI * 2);
+        g.closePath();
+        g.clip();
+        g.fillStyle = '#d1fae5';
+        g.fillRect(96, 98, 100, 100);
+        g.drawImage(IMG.otico, 96, 98, 100, 100);
+        g.restore();
+        g.strokeStyle = '#f59e0b';
+        g.lineWidth = 6;
+        g.beginPath();
+        g.arc(146, 148, 50, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      g.fillStyle = '#b45309';
+      g.font = '800 24px system-ui, -apple-system, sans-serif';
+      g.fillText('COLECTIKOS · TIKO PLAYA 🇨🇷', 216, 130);
+
+      g.fillStyle = '#3a2817';
+      g.font = '800 46px system-ui, -apple-system, sans-serif';
+      g.fillText(beachTitle.slice(0, 24), 216, 182);
+
+      // Marco de foto con recorte centrado del Canvas 2D vivo
+      const imgX = 92, imgY = 232, imgW = 896, imgH = 820;
+      g.save();
+      rrect(g, imgX, imgY, imgW, imgH, 28);
+      g.clip();
+
+      const srcW = cv.width || 1, srcH = cv.height || 1;
+      const targetRatio = imgW / imgH;
+      const srcRatio = srcW / srcH;
+      let sx = 0, sy = 0, sw = srcW, sh = srcH;
+      if (srcRatio > targetRatio) {
+        sw = srcH * targetRatio;
+        sx = (srcW - sw) / 2;
+      } else {
+        sh = srcW / targetRatio;
+        sy = (srcH - sh) / 2;
+      }
+      g.drawImage(cv, sx, sy, sw, sh, imgX, imgY, imgW, imgH);
+      g.restore();
+
+      g.strokeStyle = '#ecd9b0';
+      g.lineWidth = 6;
+      rrect(g, imgX, imgY, imgW, imgH, 28);
+      g.stroke();
+
+      // Píldoras de estadísticas al pie de la Polaroid
+      const pills = [
+        { label: isEn ? 'Visitors' : 'Visitantes', val: `🏖️ ${fmt(stateRef.current.visitors)}`, bg: '#d1fae5', fg: '#065f46' },
+        { label: isEn ? 'Blue Flag' : 'Bandera Azul', val: d.blueFlagStars > 0 ? `🏳️ ${d.blueFlagStars}★` : '🌱 0★', bg: '#dbeafe', fg: '#1d4ed8' },
+        { label: isEn ? 'Buildings' : 'Estructuras', val: `🏗️ ${stateRef.current.items.length}`, bg: '#fef3c7', fg: '#92400e' },
+      ];
+      const pillW = 282, gap = 25, startX = 92, pillY = 1084;
+      pills.forEach((p, idx) => {
+        const px = startX + idx * (pillW + gap);
+        g.fillStyle = p.bg;
+        rrect(g, px, pillY, pillW, 110, 22);
+        g.fill();
+        g.fillStyle = p.fg;
+        g.font = '800 36px system-ui, -apple-system, sans-serif';
+        g.textAlign = 'center';
+        g.fillText(p.val, px + pillW / 2, pillY + 56);
+        g.font = '700 20px system-ui, -apple-system, sans-serif';
+        g.fillText(p.label.toUpperCase(), px + pillW / 2, pillY + 90);
+      });
+
+      g.textAlign = 'center';
+      g.fillStyle = '#806a55';
+      g.font = '700 24px system-ui, -apple-system, sans-serif';
+      g.fillText(isEn ? 'Build your Costa Rican beach at colectikos.com' : 'Construye tu propia playa tica en colectikos.com', 540, 1254);
+
+      const dataUrl = out.toDataURL('image/png');
+      const slug = (stateRef.current.name || 'playa').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || 'playa';
+      const fileName = `tiko-playa-${slug}.png`;
+
+      openModal(
+        head(t('photoTitle'), true) +
+        `<p class="photo-sub">${esc(t('photoSubtitle'))}</p>
+        <div class="photo-preview-wrap"><img src="${dataUrl}" alt="${esc(beachTitle)}" class="photo-preview" /></div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn" id="bSharePhoto">${ico('share')}${t('photoShare')}</button>
+          <button class="btn sec" id="bDownloadPhoto">${ico('download')}${t('photoDownload')}</button>
+        </div>`
+      );
+
+      const triggerDownload = () => {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = fileName;
+        a.click();
+        snd('coin');
+        showToast(isEn ? 'Postcard saved! 📸' : '¡Postal guardada! 📸', 'good');
+      };
+
+      const dlBtn = $('#bDownloadPhoto');
+      if (dlBtn) dlBtn.onclick = triggerDownload;
+
+      const shBtn = $('#bSharePhoto');
+      if (shBtn) {
+        shBtn.onclick = async () => {
+          try {
+            const resp = await fetch(dataUrl);
+            const blob = await resp.blob();
+            const file = new File([blob], fileName, { type: 'image/png' });
+            const shareText = isEn
+              ? `Look at ${beachTitle} in Tiko Beach on Colectikos! 🏖️🇨🇷 https://colectikos.com`
+              : `¡Mirá cómo va ${beachTitle} en Tiko Playa de Colectikos! 🏖️🇨🇷 https://colectikos.com`;
+
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: beachTitle,
+                text: shareText,
+                files: [file],
+              });
+              snd('reward');
+            } else {
+              triggerDownload();
+            }
+          } catch (e: any) {
+            if (e?.name !== 'AbortError') triggerDownload();
+          }
+        };
+      }
     };
 
     const openRename = () => {
@@ -1835,6 +2676,11 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           stateRef.current.visitors = res.visitors || 0;
           if (res.name) stateRef.current.name = res.name;
 
+          if (Array.isArray((res as any).completedMissionIds)) {
+            (res as any).completedMissionIds.forEach((id: string) => completedMissions.add(id));
+            saveLocalActivityStats();
+          }
+
           if (res.alerts?.dailyXp) {
             snd('reward');
             if (refreshGamification) refreshGamification();
@@ -1843,6 +2689,13 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           if (res.alerts?.newTikolonesFromXp) {
             snd('sell');
             sonnerToast.success(lang === 'en' ? `Investor! XP converted into ${res.alerts.newTikolonesFromXp} Tikolones.` : `¡Inversor! Se han convertido tus XP en ${res.alerts.newTikolonesFromXp} Tikolones para tu playa.`, { icon: '🪙', duration: 7000 });
+          }
+
+          const offRew = (res as any).offlineReward;
+          if (offRew && (offRew.tikolones > 0 || offRew.visitors > 0)) {
+            setTimeout(() => {
+              if (isMounted) openOfflineModal(offRew);
+            }, 650);
           }
         }
       } catch (err) {
@@ -2756,6 +3609,272 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         }
         .sheet input:focus {
           border-color: var(--amb);
+        }
+
+        /* Express Mission + Bandera Azul Compact Strip */
+        .mission-bar {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: rgba(255, 250, 238, 0.96);
+          border: 1.5px solid #ecd9b0;
+          border-radius: 13px;
+          padding: 4px 6px;
+          box-shadow: var(--lift);
+          min-height: 34px;
+        }
+        .bf-badge {
+          flex: none;
+          border: 0;
+          border-radius: 9px;
+          padding: 4px 7px;
+          font-size: 11px;
+          font-weight: 700;
+          background: #ecfdf5;
+          color: #065f46;
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          white-space: nowrap;
+        }
+        .bf-badge.on {
+          background: linear-gradient(135deg, #2563eb, #0284c7);
+          color: #fff;
+        }
+        .bf-badge.on b {
+          font-size: 10px;
+          background: rgba(255, 255, 255, 0.22);
+          padding: 1px 4px;
+          border-radius: 5px;
+        }
+        .m-info {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .m-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+        }
+        .m-txt {
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--ink);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .m-txt.ready {
+          color: #047857;
+        }
+        .m-cnt {
+          font-size: 10px;
+          font-weight: 800;
+          color: var(--ink2);
+          flex: none;
+        }
+        .m-prog {
+          width: 100%;
+          height: 4px;
+          border-radius: 4px;
+          background: #e8dcc4;
+          overflow: hidden;
+        }
+        .m-prog i {
+          display: block;
+          height: 100%;
+          background: linear-gradient(90deg, #10b981, #059669);
+          border-radius: 4px;
+          transition: width .35s ease-out;
+        }
+        .m-rew {
+          flex: none;
+          font-size: 10.5px;
+          font-weight: 800;
+          color: #92400e;
+          background: #fef3c7;
+          padding: 3px 6px;
+          border-radius: 8px;
+          white-space: nowrap;
+        }
+        .m-claim {
+          flex: none;
+          border: 0;
+          border-radius: 9px;
+          padding: 5px 9px;
+          font-size: 11px;
+          font-weight: 800;
+          color: #fff;
+          background: linear-gradient(135deg, #10b981, #059669);
+          box-shadow: 0 2px 0 #047857;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          white-space: nowrap;
+          animation: pulseClaim 1.4s ease-in-out infinite;
+        }
+        .m-claim svg {
+          width: 13px;
+          height: 13px;
+        }
+        @keyframes pulseClaim {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.04); }
+        }
+
+        /* Flash Event Live Countdown Pill */
+        .event-pill {
+          align-self: center;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 5px 12px;
+          border-radius: 999px;
+          font-size: 12px;
+          font-weight: 800;
+          color: #fff;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
+          animation: pop .28s;
+        }
+        .event-pill.turtles {
+          background: linear-gradient(135deg, #059669, #0284c7);
+        }
+        .event-pill.longweekend {
+          background: linear-gradient(135deg, #f59e0b, #ea580c);
+        }
+        .event-pill .ev-time {
+          background: rgba(0, 0, 0, 0.22);
+          padding: 2px 7px;
+          border-radius: 999px;
+          font-variant-numeric: tabular-nums;
+        }
+
+        /* Map Camera Button */
+        .mapctl .photo-btn {
+          background: linear-gradient(135deg, #fbbf24, #f59e0b);
+          color: #5c2802;
+        }
+
+        /* Bandera Azul Card in Report Modal */
+        .bf-card {
+          background: #f3f4f6;
+          border: 1.5px solid #d1d5db;
+          border-radius: 15px;
+          padding: 10px 12px;
+          margin-bottom: 10px;
+        }
+        .bf-card.lit {
+          background: linear-gradient(135deg, #eff6ff, #dbeafe);
+          border-color: #60a5fa;
+        }
+        .bf-card-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 14px;
+          font-weight: 800;
+          color: #1e3a8a;
+        }
+        .bf-card-top strong {
+          font-size: 16px;
+          letter-spacing: 1px;
+          color: #2563eb;
+        }
+        .bf-card-sub {
+          font-size: 12px;
+          font-weight: 700;
+          color: #1e40af;
+          margin-top: 2px;
+        }
+        .bf-card-next {
+          font-size: 11px;
+          color: #475569;
+          margin-top: 4px;
+        }
+
+        /* Offline Chest Modal */
+        .offline-box {
+          text-align: center;
+        }
+        .offline-sub {
+          margin: 0 0 12px;
+          font-size: 13.5px;
+          color: var(--ink2);
+          font-weight: 600;
+        }
+        .offline-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .offline-stat {
+          border-radius: 16px;
+          padding: 12px 8px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 2px;
+        }
+        .offline-stat.gold {
+          background: #fffbeb;
+          border: 1.5px solid #fcd34d;
+          color: #92400e;
+        }
+        .offline-stat.green {
+          background: #ecfdf5;
+          border: 1.5px solid #6ee7b7;
+          color: #065f46;
+        }
+        .offline-stat span {
+          font-size: 22px;
+        }
+        .offline-stat strong {
+          font-size: 24px;
+          font-weight: 800;
+          line-height: 1.1;
+        }
+        .offline-stat small {
+          font-size: 11px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: .06em;
+        }
+        .offline-bf {
+          margin-top: 10px;
+          display: inline-block;
+          background: #dbeafe;
+          color: #1d4ed8;
+          font-size: 12px;
+          font-weight: 700;
+          padding: 4px 10px;
+          border-radius: 999px;
+        }
+
+        /* Shareable Beach Postcard Modal */
+        .photo-sub {
+          margin: 0 0 10px;
+          font-size: 13px;
+          color: var(--ink2);
+          font-weight: 500;
+        }
+        .photo-preview-wrap {
+          background: #0f4f2c;
+          border-radius: 16px;
+          padding: 8px;
+          display: flex;
+          justify-content: center;
+        }
+        .photo-preview {
+          width: 100%;
+          max-height: 46vh;
+          object-fit: contain;
+          border-radius: 12px;
+          display: block;
         }
       `}</style>
 
