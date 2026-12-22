@@ -85,6 +85,9 @@ export default function Wrapped2026PromoModal() {
     try {
       sessionStorage.setItem(SESSION_KEY, 'true');
     } catch {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('colectikos-wrapped-modal-closed'));
+    }
   }, []);
 
   // Cerrar con tecla Escape

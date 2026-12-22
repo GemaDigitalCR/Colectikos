@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, use } from "react";
 import Link from "next/link";
-import { loadBeachState, saveBeachState, saveBeachName, claimBeachOfflineReward, claimBeachMissionReward } from "../../../../actions/playa";
+import { loadBeachState, saveBeachState, saveBeachName, claimBeachOfflineReward, claimBeachMissionReward, purchaseBeachLand } from "../../../../actions/playa";
 import { useProgress } from "../../../../context/ProgressContext";
 import { toast as sonnerToast } from "sonner";
 
@@ -138,7 +138,12 @@ const L: Record<string, Record<string, string>> = {
     missionClaim: 'Claim', missionDoneAll: 'All express goals complete! Aim for 5★ Blue Flag 🌊',
     photoBtn: 'Beach Postcard', photoTitle: 'My Tiko Beach Postcard',
     photoShare: 'Share Postcard', photoDownload: 'Download PNG',
-    photoSubtitle: 'Share your paradise with friends on WhatsApp or Instagram!'
+    photoSubtitle: 'Share your paradise with friends on WhatsApp or Instagram!',
+    landBtn: 'Expand Beach', landTitle: 'Expand Your Beach',
+    landSubtitle: 'Clear adjacent jungle to unlock more beachfront sand and reduce crowding.',
+    landOwned: 'Unlocked', landBuy: 'Unlock', landLockedPlot: 'Unlock East Coast first',
+    landNeedBF: 'Requires {n}★ Blue Flag', landBought: '🌴 {name} unlocked! +{tiles} tiles & +{xp} XP!',
+    landTiles: '+{n} tiles', landView: 'Locate', landAreaLabel: 'Beach size'
   },
   es: {
     tiko: 'TIKO PLAYA', beach: 'Playa', back: 'Volver a Comunidad', tik: 'Tikolones', vis: 'Visitantes', att: 'Atractivo', pol: 'Contamin.',
@@ -176,7 +181,12 @@ const L: Record<string, Record<string, string>> = {
     missionClaim: 'Cobrar', missionDoneAll: '¡Metas exprés listas! Apuntá a Bandera Azul 5★ 🌊',
     photoBtn: 'Foto de mi Playa', photoTitle: 'Postal de mi Tiko Playa',
     photoShare: 'Compartir Postal', photoDownload: 'Descargar PNG',
-    photoSubtitle: '¡Presumí tu paraíso tico en WhatsApp o Instagram!'
+    photoSubtitle: '¡Presumí tu paraíso tico en WhatsApp o Instagram!',
+    landBtn: 'Expandir Playa', landTitle: 'Expandir tu Playa',
+    landSubtitle: 'Despejá la selva contigua para ganar más frente de mar y evitar saturación.',
+    landOwned: 'Desbloqueado', landBuy: 'Comprar', landLockedPlot: 'Desbloqueá Costa Este primero',
+    landNeedBF: 'Requiere Bandera Azul {n}★', landBought: '🌴 ¡{name} desbloqueado! +{tiles} casillas y +{xp} XP',
+    landTiles: '+{n} casillas', landView: 'Ver lote', landAreaLabel: 'Tamaño de playa'
   }
 };
 
@@ -205,7 +215,66 @@ const I: Record<string, string> = {
   download: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h12l-2 5 2 5H4"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 010 5"/>',
+  map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>',
 };
+
+interface LandPlotDef {
+  id: string;
+  es: string;
+  en: string;
+  descEs: string;
+  descEn: string;
+  c0: number;
+  c1: number;
+  r0: number;
+  r1: number;
+  cost: number;
+  xpBonus: number;
+  requiresPlot?: string;
+  requiresBlueFlag?: number;
+}
+
+const LAND_PLOTS: LandPlotDef[] = [
+  {
+    id: 'east_1',
+    es: 'Costa Este',
+    en: 'East Coast',
+    descEs: '8 columnas extra frente al mar con arena dorada virgen.',
+    descEn: '8 extra beachfront columns with golden sand.',
+    c0: 25, c1: 33, r0: 0, r1: 25,
+    cost: 2500, xpBonus: 50,
+  },
+  {
+    id: 'west_1',
+    es: 'Costa Oeste',
+    en: 'West Coast',
+    descEs: '8 columnas hacia el atardecer para ampliar tu bahía.',
+    descEn: '8 beachfront columns toward the sunset.',
+    c0: -8, c1: 0, r0: 0, r1: 25,
+    cost: 5000, xpBonus: 60,
+  },
+  {
+    id: 'north_1',
+    es: 'Claro de Selva',
+    en: 'Jungle Clearing',
+    descEs: '6 filas hacia la montaña, ideal para Hoteles y Cabañas.',
+    descEn: '6 inland rows toward the rainforest, great for Hotels & Cabins.',
+    c0: 0, c1: 25, r0: -6, r1: 0,
+    cost: 8500, xpBonus: 80,
+  },
+  {
+    id: 'east_2',
+    es: 'Bahía VIP',
+    en: 'VIP Bay',
+    descEs: 'Extensión paradisíaca frente al mar para playas ecológicas.',
+    descEn: 'Paradise beachfront extension for eco-certified beaches.',
+    c0: 33, c1: 41, r0: 0, r1: 25,
+    cost: 15000, xpBonus: 120,
+    requiresPlot: 'east_1',
+    requiresBlueFlag: 2,
+  },
+];
 
 interface ExpressMissionDef {
   id: string;
@@ -363,22 +432,63 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       IMG[n] = im;
     }
 
-    // Grid collision map
-    const occ = new Int16Array(N * N);
+    // Expandable Land Plots & Dynamic Collision Map
+    const unlockedPlots = new Set<string>();
+    const occMap = new Map<string, number>();
+    const tileKey = (c: number, r: number) => `${c},${r}`;
+    const getOcc = (c: number, r: number) => occMap.get(tileKey(c, r)) ?? -1;
+
+    const getUnlockedRects = () => {
+      const rects: Array<{ c0: number; c1: number; r0: number; r1: number }> = [{ c0: 0, c1: N, r0: 0, r1: N }];
+      for (const p of LAND_PLOTS) {
+        if (unlockedPlots.has(p.id)) rects.push({ c0: p.c0, c1: p.c1, r0: p.r0, r1: p.r1 });
+      }
+      return rects;
+    };
+
+    const isTileUnlocked = (c: number, r: number) => {
+      if (c >= 0 && c < N && r >= 0 && r < N) return true;
+      for (const p of LAND_PLOTS) {
+        if (unlockedPlots.has(p.id) && c >= p.c0 && c < p.c1 && r >= p.r0 && r < p.r1) return true;
+      }
+      return false;
+    };
+
+    const totalUnlockedTiles = () => {
+      let total = N * N;
+      for (const p of LAND_PLOTS) {
+        if (unlockedPlots.has(p.id)) total += (p.c1 - p.c0) * (p.r1 - p.r0);
+      }
+      return total;
+    };
+
+    const getUnlockedBounds = () => {
+      let minC = 0, maxC = N, minR = 0, maxR = N;
+      for (const p of LAND_PLOTS) {
+        if (unlockedPlots.has(p.id)) {
+          if (p.c0 < minC) minC = p.c0;
+          if (p.c1 > maxC) maxC = p.c1;
+          if (p.r0 < minR) minR = p.r0;
+          if (p.r1 > maxR) maxR = p.r1;
+        }
+      }
+      return { minC, maxC, minR, maxR };
+    };
+
     const rebuild = () => {
-      occ.fill(-1);
+      occMap.clear();
       stateRef.current.items.forEach((it, i) => {
         const b = B[it.type];
         if (!b) return;
         it.key = it.c + it.r + (b.w + b.h) / 2;
         for (let r = it.r; r < it.r + b.h; r++) {
           for (let c = it.c; c < it.c + b.w; c++) {
-            if (r >= 0 && r < N && c >= 0 && c < N) occ[r * N + c] = i;
+            occMap.set(tileKey(c, r), i);
           }
         }
       });
       for (const w of walkers) {
-        if (occ[w.fr * N + w.fc] >= 0 || occ[w.tr * N + w.tc] >= 0) {
+        if (!isTileUnlocked(w.fc, w.fr) || !isTileUnlocked(w.tc, w.tr) || getOcc(w.fc, w.fr) >= 0 || getOcc(w.tc, w.tr) >= 0) {
           const sp = freeTile();
           if (sp) { w.fc = w.tc = sp.c; w.fr = w.tr = sp.r; w.p = 1; }
         }
@@ -388,19 +498,21 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
     const canPlace = (type: string, c: number, r: number) => {
       const b = B[type];
       if (!b) return false;
-      if (c < 0 || r < 0 || c + b.w > N || r + b.h > N) return false;
       for (let y = r; y < r + b.h; y++) {
         for (let x = c; x < c + b.w; x++) {
-          if (occ[y * N + x] >= 0) return false;
+          if (!isTileUnlocked(x, y) || getOcc(x, y) >= 0) return false;
         }
       }
       return true;
     };
 
     const freeTile = () => {
-      for (let i = 0; i < 60; i++) {
-        const c = (Math.random() * N) | 0, r = (Math.random() * N) | 0;
-        if (occ[r * N + c] < 0) return { c, r };
+      const rects = getUnlockedRects();
+      for (let i = 0; i < 80; i++) {
+        const rect = rects[(Math.random() * rects.length) | 0];
+        const c = rect.c0 + ((Math.random() * (rect.c1 - rect.c0)) | 0);
+        const r = rect.r0 + ((Math.random() * (rect.r1 - rect.r0)) | 0);
+        if (getOcc(c, r) < 0) return { c, r };
       }
       return null;
     };
@@ -461,7 +573,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           if (cap[b.cat as keyof typeof cap] != null) cap[b.cat as keyof typeof cap] += b.cap;
         }
       }
-      const dens = o / (N * N);
+      const dens = o / totalUnlockedTiles();
       let df = 1;
       if (dens > .4) df = Math.max(0, 1 - (dens - .4) * 2.5);
       const caps = { lodging: 40 + cap.lodging, food: 40 + cap.food, fun: 40 + cap.fun };
@@ -529,11 +641,22 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
     const cam = { x: -40, y: 430, z: .55 };
     let camT: { x: number; y: number; z?: number } | null = null;
     const ZMAX = 1.9;
-    const zmin = () => Math.max(.3, Math.min(.6, vw / 1500));
+    const zmin = () => {
+      const b = getUnlockedBounds();
+      const span = Math.max(25, b.maxC - b.minC);
+      const scale = 25 / span;
+      return Math.max(.2, Math.min(.55, (vw / 1550) * scale));
+    };
     const clampCam = () => {
       cam.z = Math.min(ZMAX, Math.max(zmin(), cam.z));
-      cam.x = Math.min(860, Math.max(-860, cam.x));
-      cam.y = Math.min(880, Math.max(-60, cam.y));
+      const b = getUnlockedBounds();
+      // Dejamos margen extra para poder ver y tocar los lotes comprables adyacentes
+      const minX = -860 + Math.min(0, b.minC - 4) * HW;
+      const maxX = 860 + Math.max(0, b.maxC - N + 4) * HW;
+      const minY = -120 + Math.min(0, b.minR - 4) * HH;
+      const maxY = 920 + Math.max(0, b.maxC - N) * HH * 0.6;
+      cam.x = Math.min(maxX, Math.max(minX, cam.x));
+      cam.y = Math.min(maxY, Math.max(minY, cam.y));
     };
 
     const resize = () => {
@@ -649,26 +772,61 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
     };
     const BUSH = [11, 12, 13, 14].map(makeBush);
 
-    const SANDC = document.createElement('canvas'), SS = 1.5;
+    const SANDC = document.createElement('canvas'), SS = 1.35;
+    let sandBounds = { x: -800, y: 0, w: 1600, h: 800 };
+
     const bakeSand = () => {
-      SANDC.width = 1600 * SS; SANDC.height = 800 * SS;
+      const rects = getUnlockedRects();
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const rc of rects) {
+        const pts = [iso(rc.c0, rc.r0), iso(rc.c1, rc.r0), iso(rc.c1, rc.r1), iso(rc.c0, rc.r1)];
+        for (const p of pts) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+      }
+      const pad = 24;
+      const bx = Math.floor(minX - pad), by = Math.floor(minY - pad);
+      const bw = Math.ceil(maxX - minX + pad * 2), bh = Math.ceil(maxY - minY + pad * 2);
+      sandBounds = { x: bx, y: by, w: bw, h: bh };
+
+      SANDC.width = Math.max(2, Math.round(bw * SS));
+      SANDC.height = Math.max(2, Math.round(bh * SS));
       const x = SANDC.getContext('2d')!;
-      x.setTransform(SS, 0, 0, SS, 800 * SS, 0);
+      x.setTransform(SS, 0, 0, SS, -bx * SS, -by * SS);
       const R = mulberry32(21);
-      x.save(); x.beginPath(); dia(x, 0, 0, N, N); x.clip();
+
+      x.save();
+      x.beginPath();
+      for (const rc of rects) {
+        dia(x, rc.c0, rc.r0, rc.c1 - rc.c0, rc.r1 - rc.r0);
+      }
+      x.clip();
+
       x.fillStyle = x.createPattern(PAT.sandTile, 'repeat') || '#f1d188';
-      x.fillRect(-800, 0, 1600, 800);
-      let g = x.createRadialGradient(0, 330, 40, 0, 400, 780);
+      x.fillRect(bx, by, bw, bh);
+
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      const rad = Math.max(bw, bh) * 0.55;
+      const g = x.createRadialGradient(cx, cy - 60, 40, cx, cy, rad);
       g.addColorStop(0, 'rgba(255,247,216,.55)'); g.addColorStop(1, 'rgba(255,247,216,0)');
-      x.fillStyle = g; x.fillRect(-800, 0, 1600, 800);
-      for (let i = 0; i < 3600; i++) {
-        const p = iso(R() * N, R() * N);
+      x.fillStyle = g; x.fillRect(bx, by, bw, bh);
+
+      const b = getUnlockedBounds();
+      const spanC = b.maxC - b.minC, spanR = b.maxR - b.minR;
+      const grainCount = Math.round(3600 * (totalUnlockedTiles() / 625));
+      for (let i = 0; i < grainCount; i++) {
+        const p = iso(b.minC + R() * spanC, b.minR + R() * spanR);
         x.fillStyle = R() < .5 ? 'rgba(255,255,255,.4)' : 'rgba(140,92,36,.22)';
         x.fillRect(p.x, p.y, 1 + R() * 1.3, 1);
       }
+
       x.lineCap = 'round';
-      for (let i = 0; i < 70; i++) {
-        const cc = R() * N, rr = R() * N, len = 1 + R() * 2.6;
+      const rippleCount = Math.round(70 * (totalUnlockedTiles() / 625));
+      for (let i = 0; i < rippleCount; i++) {
+        const cc = b.minC + R() * spanC, rr = b.minR + R() * spanR, len = 1 + R() * 2.6;
         x.beginPath();
         for (let s = 0; s <= 6; s++) {
           const u = s / 6, p = iso(cc + u * len, rr + Math.sin(u * 6 + i) * .09);
@@ -677,18 +835,24 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         x.strokeStyle = i % 2 ? 'rgba(255,255,255,.26)' : 'rgba(150,100,45,.14)';
         x.lineWidth = 1.5; x.stroke();
       }
-      const edge = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => {
+
+      const edge = (a: { x: number; y: number }, b2: { x: number; y: number }, k: number) => {
         for (const [w, al] of [[110, .06], [64, .08], [30, .1]]) {
-          x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y);
+          x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b2.x, b2.y);
           x.strokeStyle = `rgba(96,62,14,${al * k})`; x.lineWidth = w; x.stroke();
         }
       };
-      edge(iso(0, 0), iso(0, N), 1);
-      edge(iso(0, 0), iso(N, 0), 1);
-      edge(iso(N, 0), iso(N, N), .7);
+      // Sombras suaves en los bordes exteriores contra la selva
+      edge(iso(b.minC, b.minR), iso(b.minC, N), 1);
+      edge(iso(b.minC, b.minR), iso(b.maxC, b.minR), 1);
+      edge(iso(b.maxC, b.minR), iso(b.maxC, N), .7);
 
-      for (let i = 0; i < 52; i++) {
-        const p = iso(.6 + R() * 23.8, R() < .6 ? 16 + R() * 8.2 : R() * 24), k = R();
+      const shellCount = Math.round(52 * (totalUnlockedTiles() / 625));
+      for (let i = 0; i < shellCount; i++) {
+        const rc = rects[(R() * rects.length) | 0];
+        const cc = rc.c0 + 0.6 + R() * Math.max(1, rc.c1 - rc.c0 - 1.2);
+        const rr = rc.r0 + (R() < .6 ? Math.max(0, (rc.r1 - rc.r0) * 0.65) + R() * ((rc.r1 - rc.r0) * 0.32) : R() * Math.max(1, rc.r1 - rc.r0 - 1));
+        const p = iso(cc, rr), k = R();
         if (k < .38) {
           x.fillStyle = '#fff6ee'; x.strokeStyle = '#dfae96'; x.lineWidth = .8;
           x.beginPath(); x.arc(p.x, p.y, 3.4, Math.PI, 0); x.lineTo(p.x, p.y + 2.6); x.closePath();
@@ -714,21 +878,61 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       x.restore();
     };
 
-    // Decor & Perimeter Signs
-    const DECOR = (() => {
+    // Dynamic Jungle Decor & Perimeter Signs (auto-clears whenever a land plot is unlocked!)
+    let DECOR: any[] = [];
+    const rebuildDecor = () => {
       const R = mulberry32(7), out: any[] = [], j = () => (R() - .5) * .62;
+      const isSandOrBuffer = (cc: number, rr: number) => {
+        const ci = Math.floor(cc), ri = Math.floor(rr);
+        if (isTileUnlocked(ci, ri)) return true;
+        // Margen de 0.35 casillas alrededor de cada rectángulo desbloqueado para que no se monten arbustos sobre la arena
+        for (const rc of getUnlockedRects()) {
+          if (cc > rc.c0 - .35 && cc < rc.c1 + .35 && rr > rc.r0 - .35 && rr < rc.r1 + .35) return true;
+        }
+        return false;
+      };
       const add = (c: number, r: number, d: number, low = false) => {
+        if (isSandOrBuffer(c, r)) return;
         const palm = R() < (d < 1.15 ? (low ? 0 : .3) : .6);
         out.push({ k: palm ? 'palm' : 'bush', c, r, s: palm ? .85 + R() * .6 : .8 + R() * .7, v: (R() * 4) | 0, f: R() < .5, key: c + r });
       };
-      for (let r = -4.5; r < 23; r += 1.05) for (let c = -4.3; c < -.3; c += 1) { if (R() < .1) continue; const cc = c + j(), rr = r + j(); if (cc > -.38) continue; add(cc, rr, -cc); }
-      for (let c = -.2; c < 29.6; c += 1.05) for (let r = -4.3; r < -.3; r += 1) { if (R() < .1) continue; const cc = c + j(), rr = r + j(); if (rr > -.38) continue; add(cc, rr, -rr); }
-      for (let r = -.2; r < 23; r += 1.05) for (let c = 25.4; c < 29.5; c += 1) { if (R() < .1) continue; const cc = c + j(), rr = r + j(); if (cc < 25.42) continue; add(cc, rr, cc - 25, true); }
-      for (let c = -26; c < 52; c += .95) { if (c > -4.4 && c < 29.6) continue; for (let r = 20.4; r < 23.1; r += .9) add(c + j(), r + j() * .6, 23.3 - r); }
-      [['rotulo1', 3.4, -.72], ['rotulo2', 9.4, -.72], ['rotulo3', 15.4, -.72], ['rotulo4', 21.4, -.72], ['rotulo5', -.72, 4.6], ['rotulo6', -.72, 11.6], ['rotulo2', -.72, 18.4]]
-        .forEach(([n, c, r]) => out.push({ k: 'sign', n, c, r, key: (c as number) + (r as number) + .4 }));
-      return out.sort((a, b) => a.key - b.key);
-    })();
+
+      const b = getUnlockedBounds();
+      const leftC = Math.min(-12, b.minC - 5);
+      const rightC = Math.max(46, b.maxC + 5);
+      const topR = Math.min(-10, b.minR - 4.5);
+
+      // Selva a la izquierda, arriba y derecha del perímetro actual (incluye vegetación natural sobre lotes aún bloqueados)
+      for (let r = topR; r < 23.1; r += 1.05) {
+        for (let c = leftC; c < rightC; c += 1.05) {
+          if (R() < .14) continue;
+          const cc = c + j(), rr = r + j();
+          if (isSandOrBuffer(cc, rr)) continue;
+          // Mantener franja costera abierta lejos de la playa, pero densa cerca del perímetro
+          const nearPlaya = cc > b.minC - 13 && cc < b.maxC + 13 && rr > b.minR - 6;
+          const coastEdge = rr > 20.2 && rr < 23.1 && cc > -26 && cc < 62;
+          if (!nearPlaya && !coastEdge) continue;
+          const dist = Math.min(Math.abs(cc - b.minC), Math.abs(cc - b.maxC), Math.abs(rr - b.minR), 23.3 - rr);
+          add(cc, rr, Math.max(0.5, dist), cc > b.maxC);
+        }
+      }
+
+      // Rótulos ecológicos ubicados siempre en el borde exterior real
+      const northR = unlockedPlots.has('north_1') ? -6.72 : -.72;
+      const westC = unlockedPlots.has('west_1') ? -8.72 : -.72;
+      [
+        ['rotulo1', 3.4, northR],
+        ['rotulo2', 9.4, northR],
+        ['rotulo3', 15.4, northR],
+        ['rotulo4', 21.4, northR],
+        ['rotulo5', westC, 4.6],
+        ['rotulo6', westC, 11.6],
+        ['rotulo2', westC, 18.4],
+      ].forEach(([n, c, r]) => out.push({ k: 'sign', n, c, r, key: (c as number) + (r as number) + .4 }));
+
+      DECOR = out.sort((a, b2) => a.key - b2.key);
+    };
+    rebuildDecor();
 
     const drawSprite = (n: string, cx: number, by: number, dw: number, flip = false) => {
       const im = IMG[n], m = SP[n];
@@ -785,7 +989,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
             const o = [];
             for (const d of DIRS) {
               const nc = w.fc + d[0], nr = w.fr + d[1];
-              if (nc < 0 || nr < 0 || nc >= N || nr >= N || occ[nr * N + nc] >= 0) continue;
+              if (!isTileUnlocked(nc, nr) || getOcc(nc, nr) >= 0) continue;
               o.push(d);
             }
             if (!o.length) {
@@ -973,7 +1177,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       }
 
       if (SANDC.width > 1) {
-        ctx.drawImage(SANDC, -800, 0, 1600, 800);
+        ctx.drawImage(SANDC, sandBounds.x, sandBounds.y, sandBounds.w, sandBounds.h);
       }
 
       // 4. Wet Sand, Swash & Foam
@@ -1010,20 +1214,28 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         ctx.stroke();
       }
 
-      // 5. Grid for Building/Moving
+      // 5. Grid for Building/Moving (renders across base beach + all unlocked land plots!)
       if (mode === 'place' || mode === 'move') {
+        const rects = getUnlockedRects();
         ctx.beginPath();
-        for (let i = 0; i <= N; i++) {
-          let a = iso(i, 0), b = iso(i, N);
-          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          a = iso(0, i); b = iso(N, i);
-          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        for (const rc of rects) {
+          for (let c = rc.c0; c <= rc.c1; c++) {
+            const a = iso(c, rc.r0), b2 = iso(c, rc.r1);
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y);
+          }
+          for (let r = rc.r0; r <= rc.r1; r++) {
+            const a = iso(rc.c0, r), b2 = iso(rc.c1, r);
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y);
+          }
         }
         ctx.strokeStyle = 'rgba(255,255,255,.42)';
         ctx.lineWidth = Math.max(.6, 1 / cam.z * .8);
         ctx.stroke();
+
         ctx.beginPath();
-        dia(ctx, 0, 0, N, N);
+        for (const rc of rects) {
+          dia(ctx, rc.c0, rc.r0, rc.c1 - rc.c0, rc.r1 - rc.r0);
+        }
         ctx.strokeStyle = 'rgba(255,255,255,.85)';
         ctx.lineWidth = 2;
         ctx.stroke();
@@ -1237,6 +1449,62 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.fillText('+' + tb.amount, bx - 3, by);
+          ctx.restore();
+        }
+      }
+
+      // 8c. Interactive Purchasable Land Plots Overlay (dashed golden border + floating wooden sign)
+      if (mode === 'idle') {
+        const curStars = derive().blueFlagStars;
+        for (const plot of LAND_PLOTS) {
+          if (unlockedPlots.has(plot.id)) continue;
+          const prereqMet = !plot.requiresPlot || unlockedPlots.has(plot.requiresPlot);
+          if (!prereqMet) continue; // Solo mostrar lotes adyacentes disponibles (ej. Bahía VIP aparece tras comprar Costa Este)
+
+          const bfMet = !plot.requiresBlueFlag || curStars >= plot.requiresBlueFlag;
+          const canAfford = stateRef.current.tik >= plot.cost && bfMet;
+          const pw = plot.c1 - plot.c0, ph = plot.r1 - plot.r0;
+
+          ctx.save();
+          ctx.beginPath();
+          dia(ctx, plot.c0 + 0.15, plot.r0 + 0.15, pw - 0.3, ph - 0.3);
+          ctx.fillStyle = canAfford ? 'rgba(251, 191, 36, 0.14)' : 'rgba(255, 255, 255, 0.08)';
+          ctx.fill();
+          ctx.setLineDash([10, 8]);
+          ctx.lineDashOffset = -t2 * 12;
+          ctx.strokeStyle = canAfford ? 'rgba(253, 224, 71, 0.9)' : 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Letrero flotante interactivo en el centro del lote
+          const mid = iso((plot.c0 + plot.c1) / 2, (plot.r0 + plot.r1) / 2);
+          const bob = Math.sin(t2 * 2.8 + plot.c0) * 3;
+          const sx = mid.x, sy = mid.y - 16 + bob;
+          const label = lang === 'en' ? plot.en : plot.es;
+          const priceTxt = `${fmt(plot.cost)} 🪙`;
+
+          // Poste de madera
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(sx - 3.5, sy + 14, 7, 16);
+
+          // Placa de madera cálida
+          rrect(ctx, sx - 64, sy - 24, 128, 42, 12);
+          ctx.fillStyle = canAfford ? '#fffbeb' : 'rgba(40, 32, 22, 0.88)';
+          ctx.fill();
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = canAfford ? '#f59e0b' : '#d6c3a5';
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '800 12.5px system-ui, sans-serif';
+          ctx.fillStyle = canAfford ? '#78350f' : '#fef3c7';
+          ctx.fillText((canAfford ? '🔓 ' : '🔒 ') + label, sx, sy - 8);
+
+          ctx.font = '800 11.5px system-ui, sans-serif';
+          ctx.fillStyle = canAfford ? '#059669' : '#fbbf24';
+          ctx.fillText(priceTxt, sx, sy + 9);
           ctx.restore();
         }
       }
@@ -1510,10 +1778,11 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
     const ghostAt = (type: string, wx: number, wy: number) => {
       const b = B[type] || { w: 1, h: 1 };
       const tl = unIso(wx, wy);
+      const bnd = getUnlockedBounds();
       return {
         type,
-        c: Math.max(0, Math.min(N - b.w, Math.round(tl.c - b.w / 2))),
-        r: Math.max(0, Math.min(N - b.h, Math.round(tl.r - b.h / 2)))
+        c: Math.max(bnd.minC, Math.min(bnd.maxC - b.w, Math.round(tl.c - b.w / 2))),
+        r: Math.max(bnd.minR, Math.min(bnd.maxR - b.h, Math.round(tl.r - b.h / 2)))
       };
     };
 
@@ -1525,8 +1794,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
 
     const nearestFree = (type: string, g: any) => {
       if (canPlace(type, g.c, g.r)) return g;
-      const b = B[type] || { w: 1, h: 1 };
-      for (let d = 1; d < N; d++) {
+      for (let d = 1; d < 46; d++) {
         for (let dr = -d; dr <= d; dr++) {
           for (let dc = -d; dc <= d; dc++) {
             if (Math.max(Math.abs(dc), Math.abs(dr)) !== d) continue;
@@ -1686,7 +1954,8 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         if (Math.abs(wx - g.cx) < g.dw * .36 && wy < g.by - g.dh * .08 && wy > g.by - g.dh * .92) return it;
       }
       const tl = unIso(wx, wy), c = Math.floor(tl.c), r = Math.floor(tl.r);
-      if (c >= 0 && r >= 0 && c < N && r < N && occ[r * N + c] >= 0) return stateRef.current.items[occ[r * N + c]];
+      const idx = getOcc(c, r);
+      if (idx >= 0) return stateRef.current.items[idx];
       return null;
     };
 
@@ -1776,6 +2045,23 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           }
         }
       }
+
+      // 3. Tocar letrero o parcela de terreno comprable en la selva contigua
+      const tapTile = unIso(w.x, w.y);
+      for (const plot of LAND_PLOTS) {
+        if (unlockedPlots.has(plot.id)) continue;
+        const prereqMet = !plot.requiresPlot || unlockedPlots.has(plot.requiresPlot);
+        if (!prereqMet) continue;
+        const mid = iso((plot.c0 + plot.c1) / 2, (plot.r0 + plot.r1) / 2);
+        const hitSign = Math.abs(w.x - mid.x) < 72 && Math.abs(w.y - (mid.y - 14)) < 38;
+        const hitPlot = tapTile.c >= plot.c0 && tapTile.c < plot.c1 && tapTile.r >= plot.r0 && tapTile.r < plot.r1;
+        if (hitSign || hitPlot) {
+          snd('pick');
+          openLandModal(plot.id);
+          return;
+        }
+      }
+
       if (mode === 'select') exitMode();
     };
 
@@ -1894,13 +2180,14 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
 
       const mapctlEl = $('#mapctl');
       if (mapctlEl) {
-        mapctlEl.innerHTML = `<button class="ib photo-btn" id="bPhoto" aria-label="${t('photoBtn')}" title="${t('photoBtn')}">${ico('camera')}</button><button class="ib" id="zOut" aria-label="${t('zoomOut')}">${ico('minus')}</button><button class="ib" id="zIn" aria-label="${t('zoomIn')}">${ico('plus')}</button><button class="ib" id="zFit" aria-label="${t('center')}">${ico('target')}</button>`;
+        mapctlEl.innerHTML = `<button class="ib land-btn" id="bLand" aria-label="${t('landBtn')}" title="${t('landBtn')}">${ico('map')}</button><button class="ib photo-btn" id="bPhoto" aria-label="${t('photoBtn')}" title="${t('photoBtn')}">${ico('camera')}</button><button class="ib" id="zOut" aria-label="${t('zoomOut')}">${ico('minus')}</button><button class="ib" id="zIn" aria-label="${t('zoomIn')}">${ico('plus')}</button><button class="ib" id="zFit" aria-label="${t('center')}">${ico('target')}</button>`;
       }
 
       const bName = $('#bName'); if (bName) bName.onclick = openRename;
       const bHelp = $('#bHelp'); if (bHelp) bHelp.onclick = openHelp;
       const bStats = $('#bStats'); if (bStats) bStats.onclick = openReport;
       const bPhoto = $('#bPhoto'); if (bPhoto) bPhoto.onclick = openPhotoModal;
+      const bLand = $('#bLand'); if (bLand) bLand.onclick = () => openLandModal();
       const bSound = $('#bSound');
       if (bSound) {
         bSound.onclick = () => {
@@ -1923,7 +2210,11 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
 
       const zIn = $('#zIn'); if (zIn) zIn.onclick = () => { camT = null; zoomAt(vw / 2, vh / 2, cam.z * 1.3); };
       const zOut = $('#zOut'); if (zOut) zOut.onclick = () => { camT = null; zoomAt(vw / 2, vh / 2, cam.z / 1.3); };
-      const zFit = $('#zFit'); if (zFit) zFit.onclick = () => { const p = iso(12.5, 13.5); camT = { x: p.x, y: p.y, z: Math.max(zmin(), Math.min(.6, vw / 1150)) }; };
+      const zFit = $('#zFit'); if (zFit) zFit.onclick = () => {
+        const b = getUnlockedBounds();
+        const p = iso((b.minC + b.maxC) / 2, (b.minR + b.maxR) / 2 + 1);
+        camT = { x: p.x, y: p.y, z: Math.max(zmin(), Math.min(.6, vw / 1150)) };
+      };
 
       renderDock();
       if (mode !== 'idle') renderAct();
@@ -2289,6 +2580,9 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
          <div class="btns" style="margin-top:14px">
            <button class="btn" id="bDemo">${ico('spark')} ${isEn ? "Load Demo Beach" : "Ver Playa de Ejemplo"}</button>
            <button class="btn sec" id="bReset" style="color:#b91c1c">${t('reset')}</button>
+         </div>
+         <div class="btns" style="margin-top:8px">
+           <button class="btn warn" id="bWhatsNew" style="height:42px;font-size:14px">${ico('gift')} ${isEn ? "See What's New in Tiko Beach" : "Ver Novedades de Tiko Playa"}</button>
          </div>`
       );
 
@@ -2303,6 +2597,11 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           openHelp();
         };
       });
+
+      const bWhatsNew = m.querySelector('#bWhatsNew') as HTMLElement | null;
+      if (bWhatsNew) {
+        bWhatsNew.onclick = () => openWhatsNewModal();
+      }
 
       const bDemo = m.querySelector('#bDemo') as HTMLElement | null;
       if (bDemo) {
@@ -2380,6 +2679,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       if (d.pollution > 0) h += `<div class="kv"><span>${t('modPol', { n: d.pollution })}</span><b class="neg">−${pct(1 - d.pf)}</b></div>`;
       if (d.any) h += `<div class="kv"><span>${t('modOver')}</span><b class="neg">−90%</b></div>`;
       if (d.df < 1) h += `<div class="kv"><span>${t('modDens', { n: Math.round(d.dens * 100) })}</span><b class="neg">−${pct(1 - d.df)}</b></div>`;
+      h += `<div class="kv"><span>${t('landAreaLabel')}</span><b>${fmt(totalUnlockedTiles())} (${unlockedPlots.size}/${LAND_PLOTS.length} 🗺️)</b></div>`;
       h += `<div class="kv"><span>${t('effAtt')}</span><b>${fmt(d.eff)}</b></div><div class="sub">${t('capacity')}</div>`;
       for (const c of ['lodging', 'food', 'fun'] as const) {
         h += `<div class="kv"><span style="display:flex;gap:6px;align-items:center;color:${CAT[c].col}">${ico(CAT[c].ic)}${t(c)}</span><b class="${d.over[c] ? 'neg' : ''}">${fmt(stateRef.current.visitors)} / ${fmt(d.caps[c])}</b></div>`;
@@ -2602,6 +2902,212 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       }
     };
 
+    const openLandModal = (focusPlotId?: string) => {
+      const d = derive();
+      const isEn = lang === 'en';
+      const curTiles = totalUnlockedTiles();
+      const maxTiles = 625 + LAND_PLOTS.reduce((acc, p) => acc + (p.c1 - p.c0) * (p.r1 - p.r0), 0);
+
+      const cardsHtml = LAND_PLOTS.map((plot) => {
+        const owned = unlockedPlots.has(plot.id);
+        const area = (plot.c1 - plot.c0) * (plot.r1 - plot.r0);
+        const name = isEn ? plot.en : plot.es;
+        const desc = isEn ? plot.descEn : plot.descEs;
+        const prereqMissing = Boolean(plot.requiresPlot && !unlockedPlots.has(plot.requiresPlot));
+        const bfMissing = Boolean(plot.requiresBlueFlag && d.blueFlagStars < plot.requiresBlueFlag);
+        const poor = stateRef.current.tik < plot.cost;
+        const locked = prereqMissing || bfMissing;
+        const isFocus = focusPlotId === plot.id;
+
+        let actionHtml = '';
+        if (owned) {
+          actionHtml = `<span class="land-badge owned">✓ ${t('landOwned')}</span>`;
+        } else if (prereqMissing) {
+          actionHtml = `<span class="land-badge locked">🔒 ${t('landLockedPlot')}</span>`;
+        } else if (bfMissing) {
+          actionHtml = `<span class="land-badge locked">🏳️ ${t('landNeedBF', { n: plot.requiresBlueFlag })}</span>`;
+        } else {
+          actionHtml = `<div class="land-actions">
+            <button class="land-loc" data-loc="${plot.id}">${t('landView')}</button>
+            <button class="land-buy ${poor ? 'poor' : ''}" data-buy="${plot.id}" ${poor ? 'disabled' : ''}>${t('landBuy')} · ${fmt(plot.cost)} 🪙</button>
+          </div>`;
+        }
+
+        return `<div class="land-card ${owned ? 'owned' : ''} ${isFocus ? 'focus' : ''} ${locked ? 'locked' : ''}">
+          <div class="land-top">
+            <div>
+              <h4>${owned ? '🌴' : '🗺️'} ${esc(name)}</h4>
+              <p>${esc(desc)}</p>
+            </div>
+            <div class="land-meta">
+              <span class="land-pill">${t('landTiles', { n: area })}</span>
+              <span class="land-xp">+${plot.xpBonus} XP</span>
+            </div>
+          </div>
+          <div class="land-foot">${actionHtml}</div>
+        </div>`;
+      }).join('');
+
+      openModal(
+        head(t('landTitle'), true) +
+        `<div class="land-summary">
+          <span>${t('landAreaLabel')}: <b>${fmt(curTiles)} / ${fmt(maxTiles)}</b></span>
+          <span>🪙 <b>${fmt(stateRef.current.tik)}</b></span>
+        </div>
+        <p class="photo-sub">${esc(t('landSubtitle'))}</p>
+        <div class="land-list">${cardsHtml}</div>`
+      );
+
+      const m = $('#modal');
+      if (!m) return;
+
+      m.querySelectorAll('[data-loc]').forEach((el: any) => {
+        el.onclick = () => {
+          const plot = LAND_PLOTS.find(p => p.id === el.dataset.loc);
+          if (!plot) return;
+          const mid = iso((plot.c0 + plot.c1) / 2, (plot.r0 + plot.r1) / 2);
+          camT = { x: mid.x, y: mid.y, z: Math.max(zmin(), 0.55) };
+          closeModal();
+          snd('tap');
+        };
+      });
+
+      m.querySelectorAll('[data-buy]').forEach((el: any) => {
+        el.onclick = async () => {
+          const plot = LAND_PLOTS.find(p => p.id === el.dataset.buy);
+          if (!plot || unlockedPlots.has(plot.id)) return;
+          if (stateRef.current.tik < plot.cost) {
+            snd('error');
+            showToast(t('hintPoor', { n: fmt(plot.cost - stateRef.current.tik) }), 'bad');
+            return;
+          }
+          el.disabled = true;
+          try {
+            // Sincronizar saldo reciente con Neon DB antes de comprar
+            await syncDb(0);
+            const res = await purchaseBeachLand(plot.id, getLocalUsername());
+            if (res && res.success) {
+              unlockedPlots.add(plot.id);
+              stateRef.current.tik = res.newTikolones ?? (stateRef.current.tik - plot.cost);
+              if (updateLocalXp && res.newTotalXp !== undefined && res.newLevel !== undefined) {
+                updateLocalXp(res.newTotalXp, res.newLevel);
+              }
+              if (refreshGamification) refreshGamification();
+            } else if (res && (res as any).alreadyOwned) {
+              unlockedPlots.add(plot.id);
+            } else if (res && res.error && res.error.includes('autenticado')) {
+              // Modo invitado local
+              unlockedPlots.add(plot.id);
+              stateRef.current.tik -= plot.cost;
+            } else {
+              snd('error');
+              showToast(res?.error || (isEn ? 'Could not unlock plot.' : 'No se pudo desbloquear el lote.'), 'bad');
+              el.disabled = false;
+              return;
+            }
+
+            // Regenerar arena, despejar selva y ampliar límites de cámara
+            bakeSand();
+            rebuildDecor();
+            clampCam();
+            refresh();
+            closeModal();
+
+            const mid = iso((plot.c0 + plot.c1) / 2, (plot.r0 + plot.r1) / 2);
+            camT = { x: mid.x, y: mid.y, z: Math.max(zmin(), 0.52) };
+            snd('reward');
+            if (navigator.vibrate) navigator.vibrate([15, 40, 20]);
+            for (let k = 0; k < 5; k++) {
+              const p2 = iso(
+                plot.c0 + 1 + Math.random() * (plot.c1 - plot.c0 - 2),
+                plot.r0 + 1 + Math.random() * (plot.r1 - plot.r0 - 2)
+              );
+              setTimeout(() => burst(p2.x, p2.y), k * 110);
+            }
+            const area = (plot.c1 - plot.c0) * (plot.r1 - plot.r0);
+            showToast(
+              t('landBought', { name: isEn ? plot.en : plot.es, tiles: area, xp: plot.xpBonus }),
+              'good',
+              true,
+              5200
+            );
+          } catch (err) {
+            console.warn('Error comprando terreno:', err);
+            el.disabled = false;
+          }
+        };
+      });
+    };
+
+    const openWhatsNewModal = (nextOfflineReward?: any) => {
+      const isEn = lang === 'en';
+      const items = isEn
+        ? [
+            { ic: '🗺️', bg: '#d1fae5', title: 'Expand Your Beachfront!', desc: 'Clear adjacent jungle by tapping map signs or the green 🗺️ button to more than double your beach size.' },
+            { ic: '⚡', bg: '#fef3c7', title: 'Faster Pacing + Offline Chest', desc: 'Visitors and Tikolones arrive much faster, and your beach keeps earning while you are away.' },
+            { ic: '♻️', bg: '#e0f2fe', title: 'Clean Sand & Collect Tip Combos', desc: 'Tap plastic on the sand (+25) and golden tip bubbles above businesses for x2/x3 combos.' },
+            { ic: '🏳️', bg: '#dbeafe', title: 'Ecological Blue Flag (1★–5★)', desc: 'Keep 0 pollution with Eco items to unlock up to +100% permanent Tikolones.' },
+            { ic: '🌊', bg: '#ffedd5', title: 'Flash Events & Express Goals', desc: 'Enjoy tour buses, sea turtle nesting (2x Appeal), long weekends (2x Tikolones), and XP goals.' },
+            { ic: '📸', bg: '#ede9fe', title: 'Shareable Postcard + Beach Bonus', desc: 'Every Beach postcard you unlock in the main album gives +300 Tikolones, and tap 📸 to share your beach!' },
+          ]
+        : [
+            { ic: '🗺️', bg: '#d1fae5', title: '¡Comprá más terreno de playa!', desc: 'Despejá la selva tocando los letreros en el mapa o el botón verde 🗺️ para hacer tu playa más del doble de grande.' },
+            { ic: '⚡', bg: '#fef3c7', title: 'Ritmo acelerado + Cofre Offline', desc: 'Tus visitantes e ingresos llegan mucho más rápido y tu playa sigue produciendo mientras no estás.' },
+            { ic: '♻️', bg: '#e0f2fe', title: 'Limpiá la arena y cobrá propinas', desc: 'Tocá la basurita reciclable (+25) y las burbujas doradas sobre tus negocios para combos x2 y x3.' },
+            { ic: '🏳️', bg: '#dbeafe', title: 'Bandera Azul Ecológica (1★–5★)', desc: 'Mantené 0 contaminación con Eco para ganar hasta +100% permanente de Tikolones.' },
+            { ic: '🌊', bg: '#ffedd5', title: 'Eventos Flash y Metas Exprés', desc: 'Recibí busetas de paseo, desove de tortugas (2x atractivo), finde largo (2x Tikolones) y metas con XP real.' },
+            { ic: '📸', bg: '#ede9fe', title: 'Foto de tu Playa + Bono del Álbum', desc: 'Cada postal de Playa que desbloqueés en tu álbum te regala +300 Tikolones, y con 📸 guardás tu postal.' },
+          ];
+
+      const listHtml = items.map(it => `
+        <div class="wn-item">
+          <div class="wn-ic" style="background:${it.bg}">${it.ic}</div>
+          <div>
+            <h4>${it.title}</h4>
+            <p>${it.desc}</p>
+          </div>
+        </div>
+      `).join('');
+
+      openModal(
+        `<div class="wn-hero">
+          <img src="${SRC('otico')}" alt="Otico" />
+          <div class="wn-hero-txt">
+            <span class="wn-pill">${isEn ? "✨ WHAT'S NEW" : '✨ NOVEDADES'}</span>
+            <h3>${isEn ? 'Tiko Beach Just Got Upgraded!' : '¡Tiko Playa se renovó!'}</h3>
+            <p>${isEn ? 'Discover everything new in your Costa Rican beach:' : 'Descubrí todo lo nuevo para construir tu paraíso tico:'}</p>
+          </div>
+          <button class="ib wn-x" data-x aria-label="${t('close')}">${ico('x')}</button>
+        </div>
+        <div class="wn-grid">${listHtml}</div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn" id="bWnStart">${isEn ? "Pura vida, let's build! 🏖️" : '¡Pura vida, a construir! 🏖️'}</button>
+        </div>`
+      );
+
+      const finish = () => {
+        try {
+          localStorage.setItem('tiko_playa_whats_new_v3_seen', '1');
+          localStorage.setItem('tiko_playa_guide_v2_seen', '1');
+        } catch {}
+        closeModal();
+        if (nextOfflineReward && (nextOfflineReward.tikolones > 0 || nextOfflineReward.visitors > 0)) {
+          setTimeout(() => {
+            if (isMounted) openOfflineModal(nextOfflineReward);
+          }, 220);
+        }
+      };
+
+      const m = $('#modal');
+      if (m) {
+        m.onclick = (e: MouseEvent) => { if (e.target === m) finish(); };
+        const xBtn = m.querySelector('[data-x]') as HTMLElement | null;
+        if (xBtn) xBtn.onclick = finish;
+        const startBtn = m.querySelector('#bWnStart') as HTMLElement | null;
+        if (startBtn) startBtn.onclick = () => { snd('reward'); finish(); };
+      }
+    };
+
     const openRename = () => {
       openModal(head(t('rename'), true) + `<input id="inName" maxlength="20" value="${esc(stateRef.current.name)}" autocomplete="off" enterkeyhint="done"><div class="btns" style="margin-top:12px"><button class="btn" id="bSave">${ico('check')}${t('save')}</button></div>`);
       const inp = $('#inName') as HTMLInputElement | null;
@@ -2655,6 +3161,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         } catch (e) {}
       }
 
+      let pendingOfflineReward: any = null;
       try {
         const res = await loadBeachState(localUsername);
         if (res && res.success) {
@@ -2681,6 +3188,13 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
             saveLocalActivityStats();
           }
 
+          if (Array.isArray((res as any).unlockedPlots) && (res as any).unlockedPlots.length > 0) {
+            (res as any).unlockedPlots.forEach((id: string) => unlockedPlots.add(id));
+            bakeSand();
+            rebuildDecor();
+            clampCam();
+          }
+
           if (res.alerts?.dailyXp) {
             snd('reward');
             if (refreshGamification) refreshGamification();
@@ -2693,9 +3207,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
 
           const offRew = (res as any).offlineReward;
           if (offRew && (offRew.tikolones > 0 || offRew.visitors > 0)) {
-            setTimeout(() => {
-              if (isMounted) openOfflineModal(offRew);
-            }, 650);
+            pendingOfflineReward = offRew;
           }
         }
       } catch (err) {
@@ -2706,11 +3218,23 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       refresh();
       setIsLoaded(true);
 
-      // Auto-abrir instructivo interactivo la primera vez si la playa es nueva
+      // Pop-up de bienvenida con novedades (se marca como visto SOLO cuando el usuario lo cierra)
       try {
+        const whatsNewKey = 'tiko_playa_whats_new_v3_seen';
         const guideKey = 'tiko_playa_guide_v2_seen';
-        if (!localStorage.getItem(guideKey) && stateRef.current.items.length === 0) {
+        const forceShow = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('showWhatsNew') === '1';
+        if (forceShow || !localStorage.getItem(whatsNewKey)) {
           setTimeout(() => {
+            if (!isMounted) return;
+            openWhatsNewModal(pendingOfflineReward);
+          }, 450);
+        } else if (pendingOfflineReward) {
+          setTimeout(() => {
+            if (isMounted) openOfflineModal(pendingOfflineReward);
+          }, 600);
+        } else if (!localStorage.getItem(guideKey) && stateRef.current.items.length === 0) {
+          setTimeout(() => {
+            if (!isMounted) return;
             openHelp();
             localStorage.setItem(guideKey, '1');
           }, 800);
@@ -3754,10 +4278,150 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           font-variant-numeric: tabular-nums;
         }
 
-        /* Map Camera Button */
+        /* Map Camera & Expand Land Buttons */
         .mapctl .photo-btn {
           background: linear-gradient(135deg, #fbbf24, #f59e0b);
           color: #5c2802;
+        }
+        .mapctl .land-btn {
+          background: linear-gradient(135deg, #10b981, #059669);
+          color: #fff;
+        }
+
+        /* Land Expansion Modal */
+        .land-summary {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: #fff;
+          border: 1.5px solid #ecd9b0;
+          border-radius: 12px;
+          padding: 8px 12px;
+          font-size: 13px;
+          color: var(--ink2);
+          margin-bottom: 8px;
+        }
+        .land-summary b {
+          color: var(--ink);
+          font-weight: 800;
+        }
+        .land-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .land-card {
+          background: #fff;
+          border: 1.5px solid #ecd9b0;
+          border-radius: 15px;
+          padding: 10px 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .land-card.focus {
+          border-color: #f59e0b;
+          box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        }
+        .land-card.owned {
+          background: #f0fdf4;
+          border-color: #86efac;
+        }
+        .land-card.locked {
+          opacity: 0.82;
+        }
+        .land-top {
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          align-items: flex-start;
+        }
+        .land-top h4 {
+          margin: 0 0 2px;
+          font-size: 14.5px;
+          font-weight: 800;
+          color: var(--ink);
+        }
+        .land-top p {
+          margin: 0;
+          font-size: 12px;
+          line-height: 1.3;
+          color: var(--ink2);
+        }
+        .land-meta {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 3px;
+          flex: none;
+        }
+        .land-pill {
+          background: #fef3c7;
+          color: #92400e;
+          font-size: 10.5px;
+          font-weight: 800;
+          padding: 2px 7px;
+          border-radius: 8px;
+          white-space: nowrap;
+        }
+        .land-xp {
+          background: #ede9fe;
+          color: #6d28d9;
+          font-size: 10px;
+          font-weight: 800;
+          padding: 2px 6px;
+          border-radius: 7px;
+          white-space: nowrap;
+        }
+        .land-foot {
+          display: flex;
+          justify-content: flex-end;
+        }
+        .land-actions {
+          display: flex;
+          gap: 6px;
+          width: 100%;
+        }
+        .land-loc {
+          border: 1.5px solid #ecd9b0;
+          background: #fffdf9;
+          color: var(--ink);
+          border-radius: 11px;
+          padding: 7px 11px;
+          font-size: 12.5px;
+          font-weight: 700;
+          flex: none;
+        }
+        .land-buy {
+          flex: 1;
+          border: 0;
+          border-radius: 11px;
+          padding: 8px 12px;
+          font-size: 13px;
+          font-weight: 800;
+          color: #fff;
+          background: linear-gradient(135deg, #10b981, #059669);
+          box-shadow: 0 3px 0 #047857;
+        }
+        .land-buy.poor, .land-buy:disabled {
+          background: #d8d0be;
+          box-shadow: 0 2px 0 #bdb49f;
+          color: #fff;
+          cursor: not-allowed;
+        }
+        .land-badge {
+          font-size: 12px;
+          font-weight: 800;
+          padding: 4px 10px;
+          border-radius: 9px;
+        }
+        .land-badge.owned {
+          background: #dcfce7;
+          color: #15803d;
+        }
+        .land-badge.locked {
+          background: #f3f4f6;
+          color: #6b7280;
         }
 
         /* Bandera Azul Card in Report Modal */
@@ -3875,6 +4539,104 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           object-fit: contain;
           border-radius: 12px;
           display: block;
+        }
+
+        /* Welcome What's New Pop-up */
+        .wn-hero {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          background: linear-gradient(135deg, #065f46, #0d9488);
+          color: #fff;
+          border-radius: 18px;
+          padding: 12px;
+          margin-bottom: 10px;
+          position: relative;
+        }
+        .wn-hero img {
+          width: 48px;
+          height: 48px;
+          border-radius: 14px;
+          background: #d1fae5;
+          border: 2px solid #fbbf24;
+          object-fit: cover;
+          flex: none;
+        }
+        .wn-hero-txt {
+          flex: 1;
+          min-width: 0;
+          padding-right: 26px;
+        }
+        .wn-pill {
+          display: inline-block;
+          background: #fbbf24;
+          color: #5c2802;
+          font-size: 9.5px;
+          font-weight: 800;
+          letter-spacing: .08em;
+          padding: 2px 7px;
+          border-radius: 999px;
+          margin-bottom: 3px;
+        }
+        .wn-hero-txt h3 {
+          margin: 0;
+          font-size: 17px;
+          font-weight: 800;
+          line-height: 1.15;
+          color: #fff;
+        }
+        .wn-hero-txt p {
+          margin: 3px 0 0;
+          font-size: 12px;
+          line-height: 1.3;
+          color: #d1fae5;
+        }
+        .wn-x {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          width: 30px;
+          height: 30px;
+          border-radius: 10px;
+          box-shadow: none;
+          background: rgba(255, 255, 255, 0.18);
+          color: #fff;
+        }
+        .wn-grid {
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+        }
+        .wn-item {
+          background: #fff;
+          border: 1.5px solid #ecd9b0;
+          border-radius: 13px;
+          padding: 8px 10px;
+          display: flex;
+          gap: 10px;
+          align-items: flex-start;
+        }
+        .wn-ic {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          display: grid;
+          place-items: center;
+          font-size: 16px;
+          flex: none;
+        }
+        .wn-item h4 {
+          margin: 0 0 1px;
+          font-size: 13px;
+          font-weight: 800;
+          color: var(--ink);
+          line-height: 1.2;
+        }
+        .wn-item p {
+          margin: 0;
+          font-size: 11.5px;
+          line-height: 1.3;
+          color: var(--ink2);
         }
       `}</style>
 

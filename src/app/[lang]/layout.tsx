@@ -75,6 +75,7 @@ import ProfileReminderToast from "../../components/ProfileReminderToast";
 import CommunityLikesToast from "../../components/CommunityLikesToast";
 import CommunityPhotoApprovedToast from "../../components/CommunityPhotoApprovedToast";
 import Wrapped2026PromoModal from "../../components/Wrapped2026PromoModal";
+import TikoPlayaPromoModal from "../../components/TikoPlayaPromoModal";
 import { getDbLugares } from "../../actions/lugares";
 import { LugaresProvider } from "../../context/LugaresContext";
 
@@ -171,6 +172,7 @@ export default async function RootLayout({
                 <Navbar dict={dict.navbar} dictLevels={dict.levels} />
               <InstallBanner />
               <Wrapped2026PromoModal />
+              <TikoPlayaPromoModal />
               <WelcomeModal />
               <PassportRaffleModal />
               <SocialFollowModal />

@@ -176,17 +176,33 @@ export async function loadBeachState(localUsername?: string) {
   const parsedGrid = typeof beach.gridState === 'string' ? JSON.parse(beach.gridState) : beach.gridState;
   const offlineReward = computeOfflineReward(parsedGrid, beach.visitors, beach.lastUpdated);
 
-  // Cargar misiones exprés ya cobradas desde la BD (sincronizado entre dispositivos)
-  const completedMissionLogs = await prisma.userActionLog.findMany({
-    where: {
-      userId: dbUser.id,
-      actionType: 'BEACH_MISSION_COMPLETE'
-    },
-    select: { targetId: true }
-  });
+  // Cargar misiones exprés ya cobradas y lotes de terreno desbloqueados desde la BD
+  const [completedMissionLogs, unlockedLandLogs] = await Promise.all([
+    prisma.userActionLog.findMany({
+      where: {
+        userId: dbUser.id,
+        actionType: 'BEACH_MISSION_COMPLETE'
+      },
+      select: { targetId: true }
+    }),
+    prisma.userActionLog.findMany({
+      where: {
+        userId: dbUser.id,
+        actionType: 'BEACH_LAND_UNLOCK'
+      },
+      select: { targetId: true }
+    })
+  ]);
   const completedMissionIds = completedMissionLogs
     .map(log => log.targetId)
     .filter((id): id is string => Boolean(id));
+  const unlockedPlots = Array.from(
+    new Set(
+      unlockedLandLogs
+        .map(log => log.targetId)
+        .filter((id): id is string => Boolean(id && SERVER_LAND_PLOTS[id]))
+    )
+  );
 
   return {
     success: true,
@@ -197,6 +213,7 @@ export async function loadBeachState(localUsername?: string) {
     lifetimeVisitors: beach.lifetimeVisitors,
     offlineReward,
     completedMissionIds,
+    unlockedPlots,
     alerts: {
       newTikolonesFromXp: newTikolones,
       dailyXp: dailyXpAwarded
@@ -305,6 +322,13 @@ const VALID_EXPRESS_MISSIONS: Record<string, { tik: number; xp: number }> = {
   m_lodging:     { tik: 800, xp: 80 },
 };
 
+const SERVER_LAND_PLOTS: Record<string, { cost: number; xpBonus: number; requiresPlot?: string; requiresBlueFlag?: number }> = {
+  east_1:  { cost: 2500,  xpBonus: 50 },
+  west_1:  { cost: 5000,  xpBonus: 60 },
+  north_1: { cost: 8500,  xpBonus: 80 },
+  east_2:  { cost: 15000, xpBonus: 120, requiresPlot: 'east_1', requiresBlueFlag: 2 },
+};
+
 export async function claimBeachMissionReward(missionId: string, localUsername?: string) {
   const reward = VALID_EXPRESS_MISSIONS[missionId];
   if (!reward) return { success: false, error: 'Misión no válida' };
@@ -355,6 +379,94 @@ export async function claimBeachMissionReward(missionId: string, localUsername?:
     newTikolones,
     newTotalXp: newXp,
     newLevel
+  };
+}
+
+export async function purchaseBeachLand(plotId: string, localUsername?: string) {
+  const plot = SERVER_LAND_PLOTS[plotId];
+  if (!plot) return { success: false, error: 'Lote de terreno no válido.' };
+
+  const dbUser = await ensureDbUser(localUsername);
+  if (!dbUser) return { success: false, error: 'Usuario no autenticado.' };
+
+  const beach = await prisma.beach.findUnique({ where: { userId: dbUser.id } });
+  if (!beach) return { success: false, error: 'Playa no encontrada.' };
+
+  const existingLogs = await prisma.userActionLog.findMany({
+    where: {
+      userId: dbUser.id,
+      actionType: 'BEACH_LAND_UNLOCK'
+    },
+    select: { targetId: true }
+  });
+  const ownedSet = new Set(existingLogs.map(l => l.targetId));
+
+  if (ownedSet.has(plotId)) {
+    return { success: false, alreadyOwned: true, unlockedPlots: Array.from(ownedSet) };
+  }
+
+  if (plot.requiresPlot && !ownedSet.has(plot.requiresPlot)) {
+    return { success: false, error: 'Primero debés desbloquear el lote costero anterior.' };
+  }
+
+  if (plot.requiresBlueFlag) {
+    let items: any[] = [];
+    try {
+      items = Array.isArray(beach.gridState) ? beach.gridState : (typeof beach.gridState === 'string' ? JSON.parse(beach.gridState) : []);
+    } catch {
+      items = [];
+    }
+    let att = 0, pol = 0, ecoCount = 0;
+    for (const it of items) {
+      const b = SERVER_BUILDING_STATS[it?.type];
+      if (!b) continue;
+      att += b.attract;
+      pol += b.pol;
+      if (b.cat === 'eco') ecoCount += 1;
+    }
+    const stars = computeBlueFlagStarsServer(att, Math.max(0, pol), ecoCount, beach.visitors);
+    if (stars < plot.requiresBlueFlag) {
+      return { success: false, error: `Necesitás Bandera Azul ${plot.requiresBlueFlag}★ para desbloquear este lote.` };
+    }
+  }
+
+  if (dbUser.tikolones < plot.cost) {
+    return { success: false, error: 'No tenés suficientes Tikolones todavía.' };
+  }
+
+  const newTikolones = dbUser.tikolones - plot.cost;
+  const newXp = dbUser.xp + plot.xpBonus;
+  const newLevel = Math.floor(newXp / 100) + 1;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: dbUser.id },
+      data: {
+        tikolones: newTikolones,
+        xp: newXp,
+        level: newLevel
+      }
+    });
+    await tx.userActionLog.create({
+      data: {
+        userId: dbUser.id,
+        actionType: 'BEACH_LAND_UNLOCK',
+        targetId: plotId,
+        xpAwarded: plot.xpBonus
+      }
+    });
+  });
+
+  ownedSet.add(plotId);
+
+  return {
+    success: true,
+    plotId,
+    newTikolones,
+    xpAwarded: plot.xpBonus,
+    newTotalXp: newXp,
+    newLevel,
+    unlockedPlots: Array.from(ownedSet),
   };
 }
 
