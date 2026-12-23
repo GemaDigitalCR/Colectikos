@@ -376,7 +376,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
           type="button"
           disabled={isBusy}
           onClick={() => handleEquip(item.slot!, equipped ? null : item.id)}
-          className={`w-full min-h-[42px] rounded-full font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs sm:text-sm ${
+          className={`w-full min-h-[44px] rounded-full font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs sm:text-sm ${
             equipped
               ? "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200/80"
               : "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs"
@@ -399,7 +399,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
         <button
           type="button"
           disabled
-          className="w-full min-h-[42px] rounded-full font-bold bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed whitespace-nowrap px-3 text-xs sm:text-sm"
+          className="w-full min-h-[44px] rounded-full font-bold bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed whitespace-nowrap px-3 text-xs sm:text-sm"
         >
           {maxShields
             ? isEn
@@ -417,7 +417,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
         <button
           type="button"
           disabled
-          className="w-full min-h-[42px] rounded-full font-bold bg-stone-200/90 text-stone-600 flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap px-3 text-xs"
+          className="w-full min-h-[44px] rounded-full font-bold bg-stone-200/90 text-stone-600 flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap px-3 text-xs"
         >
           <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>{isEn ? `Lvl ${item.minLevel}+` : `Nivel ${item.minLevel}+`}</span>
@@ -430,7 +430,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
         type="button"
         disabled={isBusy || tooExpensive || !state.isLoggedIn}
         onClick={() => requestBuyConfirmation(item)}
-        className={`w-full min-h-[42px] rounded-full font-extrabold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs sm:text-sm tabular-nums ${
+        className={`w-full min-h-[44px] rounded-full font-extrabold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs sm:text-sm tabular-nums ${
           tooExpensive || !state.isLoggedIn
             ? "bg-stone-200 text-stone-500 cursor-not-allowed"
             : "bg-[#2e6f4e] hover:bg-[#23573d] active:scale-[0.98] text-white shadow-sm cursor-pointer"
@@ -520,7 +520,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
           <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 sm:pr-28">
             <Link
               href={`/${lang}/community/playa`}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-full bg-white/12 hover:bg-white/20 border border-amber-300/35 text-xs font-extrabold text-amber-200 hover:text-amber-100 transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-amber-300/35 text-xs font-extrabold text-amber-200 hover:text-amber-100 transition-colors"
             >
               <Palmtree className="w-4 h-4 shrink-0" />
               <span>
@@ -717,7 +717,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
                     {bought && (
                       <Link
                         href={gameRoute}
-                        className="block text-[11px] font-extrabold text-emerald-700 hover:underline"
+                        className="w-full min-h-[44px] px-3 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1 shadow-xs transition-all whitespace-nowrap"
                       >
                         {isEn ? "Play now →" : "Ir a jugar →"}
                       </Link>
@@ -739,7 +739,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("postcardFrame", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Remove frame" : "Quitar marco"}
               </button>
@@ -799,7 +799,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("albumTheme", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Classic paper" : "Papel clásico"}
               </button>
@@ -845,7 +845,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("profileTitle", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Hide title" : "Quitar título"}
               </button>
@@ -934,7 +934,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("unlockEffect", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Default" : "Normal"}
               </button>
@@ -985,7 +985,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("avatarFrame", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Remove" : "Quitar"}
               </button>
@@ -1040,7 +1040,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("avatarBadge", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Remove" : "Quitar"}
               </button>
@@ -1105,7 +1105,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("nameStyle", null)}
-                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Default color" : "Color normal"}
               </button>
