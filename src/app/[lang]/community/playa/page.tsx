@@ -593,7 +593,10 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       const visIncome = v > 0 ? Math.floor(4 * Math.pow(v, 0.56)) : 0;
       const commIncome = v > 0 ? Math.min(commBase, Math.ceil(v * 1.4) + 4) : Math.ceil(commBase * 0.25);
       const hasAnyBuilding = stateRef.current.items.length > 0;
-      const income = hasAnyBuilding ? Math.max(4, Math.round((visIncome + commIncome) * blueFlagMult * eventIncMult)) : 0;
+      // Ajuste económico (-25%) para mantener equilibrio sano entre Tiko Playa y La Pulpe
+      const income = hasAnyBuilding
+        ? Math.max(3, Math.round((visIncome + commIncome) * blueFlagMult * eventIncMult * 0.75))
+        : 0;
 
       return {
         dens, df, caps, over, any, att, pollution, pf, eff, income,
@@ -1585,7 +1588,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
       if (eligible.length === 0) return;
       const pickItem = eligible[(Math.random() * eligible.length) | 0];
       const b = B[pickItem.type];
-      const baseTip = Math.max(25, Math.min(80, Math.round(20 + b.comm * 1.8 + Math.random() * 14)));
+      const baseTip = Math.max(18, Math.min(58, Math.round((20 + b.comm * 1.8 + Math.random() * 14) * 0.75)));
       tipBubbles.push({
         id: uid(),
         itemId: pickItem.id,
@@ -2015,7 +2018,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           if (nowPerf - lastCollectAt < 16000) comboCount = Math.min(3, comboCount + 1);
           else comboCount = 1;
           lastCollectAt = nowPerf;
-          const gain = Math.round(25 * d.eventIncMult);
+          const gain = Math.round(18 * d.eventIncMult);
           stateRef.current.tik += gain;
           trashCleanedCount += 1;
           saveLocalActivityStats();
@@ -2546,8 +2549,8 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
           bg: '#dcfce7',
           title: isEn ? "4. Tap Trash, Collect Tips & Blue Flag" : "4. Limpia la Arena, Cobra Propinas y Bandera Azul",
           desc: isEn 
-            ? "Tap plastic on the sand (+25) and golden tip bubbles above businesses for x2/x3 combos! Keep Pollution at 0 with Eco items to earn Blue Flag (1★–5★) for up to +100% Tikolones!" 
-            : "Toca la basurita en la arena (+25) y las burbujas doradas sobre tus negocios para combos x2/x3. ¡Mantén 0 contaminación con Eco para ganar Bandera Azul (1★–5★) y hasta +100% Tikolones!"
+            ? "Tap plastic on the sand (+18) and golden tip bubbles above businesses for x2/x3 combos! Keep Pollution at 0 with Eco items to earn Blue Flag (1★–5★) for up to +100% Tikolones!" 
+            : "Toca la basurita en la arena (+18) y las burbujas doradas sobre tus negocios para combos x2/x3. ¡Mantén 0 contaminación con Eco para ganar Bandera Azul (1★–5★) y hasta +100% Tikolones!"
         },
         {
           emoji: '🏆',
@@ -3045,7 +3048,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         ? [
             { ic: '🗺️', bg: '#d1fae5', title: 'Expand Your Beachfront!', desc: 'Clear adjacent jungle by tapping map signs or the green 🗺️ button to more than double your beach size.' },
             { ic: '⚡', bg: '#fef3c7', title: 'Faster Pacing + Offline Chest', desc: 'Visitors and Tikolones arrive much faster, and your beach keeps earning while you are away.' },
-            { ic: '♻️', bg: '#e0f2fe', title: 'Clean Sand & Collect Tip Combos', desc: 'Tap plastic on the sand (+25) and golden tip bubbles above businesses for x2/x3 combos.' },
+            { ic: '♻️', bg: '#e0f2fe', title: 'Clean Sand & Collect Tip Combos', desc: 'Tap plastic on the sand (+18) and golden tip bubbles above businesses for x2/x3 combos.' },
             { ic: '🏳️', bg: '#dbeafe', title: 'Ecological Blue Flag (1★–5★)', desc: 'Keep 0 pollution with Eco items to unlock up to +100% permanent Tikolones.' },
             { ic: '🌊', bg: '#ffedd5', title: 'Flash Events & Express Goals', desc: 'Enjoy tour buses, sea turtle nesting (2x Appeal), long weekends (2x Tikolones), and XP goals.' },
             { ic: '📸', bg: '#ede9fe', title: 'Shareable Postcard + Beach Bonus', desc: 'Every Beach postcard you unlock in the main album gives +300 Tikolones, and tap 📸 to share your beach!' },
@@ -3053,7 +3056,7 @@ export default function TikoPlayaPage(props: { params: Promise<{ lang: string }>
         : [
             { ic: '🗺️', bg: '#d1fae5', title: '¡Comprá más terreno de playa!', desc: 'Despejá la selva tocando los letreros en el mapa o el botón verde 🗺️ para hacer tu playa más del doble de grande.' },
             { ic: '⚡', bg: '#fef3c7', title: 'Ritmo acelerado + Cofre Offline', desc: 'Tus visitantes e ingresos llegan mucho más rápido y tu playa sigue produciendo mientras no estás.' },
-            { ic: '♻️', bg: '#e0f2fe', title: 'Limpiá la arena y cobrá propinas', desc: 'Tocá la basurita reciclable (+25) y las burbujas doradas sobre tus negocios para combos x2 y x3.' },
+            { ic: '♻️', bg: '#e0f2fe', title: 'Limpiá la arena y cobrá propinas', desc: 'Tocá la basurita reciclable (+18) y las burbujas doradas sobre tus negocios para combos x2 y x3.' },
             { ic: '🏳️', bg: '#dbeafe', title: 'Bandera Azul Ecológica (1★–5★)', desc: 'Mantené 0 contaminación con Eco para ganar hasta +100% permanente de Tikolones.' },
             { ic: '🌊', bg: '#ffedd5', title: 'Eventos Flash y Metas Exprés', desc: 'Recibí busetas de paseo, desove de tortugas (2x atractivo), finde largo (2x Tikolones) y metas con XP real.' },
             { ic: '📸', bg: '#ede9fe', title: 'Foto de tu Playa + Bono del Álbum', desc: 'Cada postal de Playa que desbloqueés en tu álbum te regala +300 Tikolones, y con 📸 guardás tu postal.' },

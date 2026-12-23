@@ -23,19 +23,9 @@ export default function TikoPlayaPromoModal() {
   const isEnglish = params?.lang === 'en' || pathname?.startsWith('/en');
   const playaHref = isEnglish ? '/en/community/playa' : '/es/community/playa';
 
-  const isExcludedRoute = Boolean(
-    !pathname ||
-    pathname.includes('/2026') ||
-    pathname.includes('/admin') ||
-    pathname.includes('/login') ||
-    pathname.includes('/sign-up') ||
-    pathname.includes('/community/playa') ||
-    pathname.includes('/community/crucetiko') ||
-    pathname.includes('/community/crucetikas') ||
-    pathname.includes('/community/sopitika') ||
-    pathname.includes('/community/parejitikas') ||
-    pathname.includes('/community/preguntikas')
-  );
+  // Mostrar únicamente al entrar a la portada principal (/ , /es , /en) — nunca interrumpir /pulpe ni subpáginas
+  const isHomeRoute = pathname === '/' || pathname === '/es' || pathname === '/en';
+  const isExcludedRoute = !isHomeRoute;
 
   // Si alguien cierra sesión, limpiamos la bandera de sesión para que al volver a iniciar sesión sí aparezca
   useEffect(() => {
@@ -167,7 +157,7 @@ export default function TikoPlayaPromoModal() {
           emoji: '♻️',
           bg: 'bg-cyan-400/20 border-cyan-300/30',
           title: 'Clean sand & tip combos (x2 / x3)',
-          desc: 'Tap recyclable trash (+25) and golden tip bubbles above your businesses.',
+          desc: 'Tap recyclable trash (+18) and golden tip bubbles above your businesses.',
         },
         {
           emoji: '🏳️',
@@ -199,7 +189,7 @@ export default function TikoPlayaPromoModal() {
           emoji: '♻️',
           bg: 'bg-cyan-400/20 border-cyan-300/30',
           title: 'Limpiá la arena y cobrá propinas (x2 / x3)',
-          desc: 'Tocá la basurita reciclable (+25) y las burbujas doradas sobre tus comercios.',
+          desc: 'Tocá la basurita reciclable (+18) y las burbujas doradas sobre tus comercios.',
         },
         {
           emoji: '🏳️',

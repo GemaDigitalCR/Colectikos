@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { X, Share, PlusSquare, Download } from 'lucide-react';
 
 export default function InstallBanner() {
+  const pathname = usePathname();
   const [isDismissed, setIsDismissed] = useState(true);
   const [isIOS, setIsIOS] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -59,7 +61,8 @@ export default function InstallBanner() {
     }
   };
 
-  if (isDismissed || isStandalone) return null;
+  const isHomeRoute = pathname === '/' || pathname === '/es' || pathname === '/en';
+  if (isDismissed || isStandalone || !isHomeRoute) return null;
 
   return (
     <>

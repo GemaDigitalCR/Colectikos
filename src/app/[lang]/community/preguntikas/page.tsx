@@ -211,7 +211,14 @@ export default function PreguntikasPage({ params }: { params: Promise<{ lang: st
 
   // Cargar estado diario
   const fetchStatus = async () => {
-    let localUsername = localStorage.getItem("localUsername") || undefined;
+    let localUsername = user?.username || localStorage.getItem("localUsername") || undefined;
+    try {
+      const profileData = localStorage.getItem("userProfileData");
+      if (profileData) {
+        const parsed = JSON.parse(profileData);
+        if (parsed.username) localUsername = parsed.username;
+      }
+    } catch {}
     try {
       const status = await getPreguntikasDailyStatus({
         localUsername,
@@ -354,7 +361,14 @@ export default function PreguntikasPage({ params }: { params: Promise<{ lang: st
 
     // Otorgar XP en servidor
     setIsSubmittingScore(true);
-    let localUsername = localStorage.getItem("localUsername") || undefined;
+    let localUsername = user?.username || localStorage.getItem("localUsername") || undefined;
+    try {
+      const profileData = localStorage.getItem("userProfileData");
+      if (profileData) {
+        const parsed = JSON.parse(profileData);
+        if (parsed.username) localUsername = parsed.username;
+      }
+    } catch {}
     try {
       const res = await awardPreguntikasXP({
         correctCount,
@@ -497,8 +511,8 @@ export default function PreguntikasPage({ params }: { params: Promise<{ lang: st
                   <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                   <span>
                     {isEn
-                      ? `Rated Game: ${2 - (dailyStatus?.gamesRemaining ?? 2) + 1} of 2`
-                      : `Intento Puntuado: ${2 - (dailyStatus?.gamesRemaining ?? 2) + 1} de 2`}
+                      ? `Rated Game: ${Math.min((dailyStatus?.gamesPlayedToday ?? 0) + 1, dailyStatus?.maxDailyGames ?? 2)} of ${dailyStatus?.maxDailyGames ?? 2}`
+                      : `Intento Puntuado: ${Math.min((dailyStatus?.gamesPlayedToday ?? 0) + 1, dailyStatus?.maxDailyGames ?? 2)} de ${dailyStatus?.maxDailyGames ?? 2}`}
                   </span>
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
@@ -841,7 +855,9 @@ export default function PreguntikasPage({ params }: { params: Promise<{ lang: st
                   >
                     <Flame className="w-4 h-4 fill-white" />
                     <span>
-                      {isEn ? "Play 2nd Rated Attempt" : "Jugar 2do Intento Puntuado"}
+                      {isEn
+                        ? `Play Rated Attempt ${Math.min((dailyStatus?.gamesPlayedToday ?? 0) + 1, dailyStatus?.maxDailyGames ?? 2)} of ${dailyStatus?.maxDailyGames ?? 2}`
+                        : `Jugar Intento ${Math.min((dailyStatus?.gamesPlayedToday ?? 0) + 1, dailyStatus?.maxDailyGames ?? 2)} de ${dailyStatus?.maxDailyGames ?? 2}`}
                     </span>
                   </button>
                 ) : (

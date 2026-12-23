@@ -140,20 +140,20 @@ export default function Navbar({ dict, dictLevels }: { dict: any; dictLevels?: a
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-white shadow-sm border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20 lg:h-24">
+    <nav className="sticky top-0 z-50 bg-white shadow-sm border-b border-stone-200 max-w-full">
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center gap-1.5 h-20 lg:h-24">
           {/* LADO IZQUIERDO: Logo (Mascota) e Inicio */}
           <Link
             href={isEn ? "/en" : "/"}
             title={dict?.home || "Inicio"}
             className="flex items-end gap-2 sm:gap-4 flex-shrink-0 group cursor-pointer h-full relative"
           >
-            <div className="w-16 sm:w-24 lg:w-40 h-full relative shrink-0">
+            <div className="w-14 sm:w-24 lg:w-40 h-full relative shrink-0 overflow-hidden lg:overflow-visible">
               <img
                 src="/images/Imagenes_Pagina/otico-manitas-banner.PNG"
                 alt="Mascota Colectikos"
-                className="absolute -bottom-2 lg:-bottom-4 left-0 w-full h-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                className="pointer-events-none absolute bottom-0 lg:-bottom-2 left-0 w-full h-auto max-h-full lg:max-h-none object-contain transition-transform duration-300 group-hover:scale-105"
                 style={{ transformOrigin: 'bottom center' }}
               />
             </div>
@@ -413,13 +413,13 @@ export default function Navbar({ dict, dictLevels }: { dict: any; dictLevels?: a
 
           </div>
 
-          <div className="lg:hidden flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="lg:hidden flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
             <EnergyTracker />
             {/* Visual compacto de Tikolones en Móvil -> La Pulpe */}
             {isLoaded && user && (
               <Link
                 href={`/${currentLang}/pulpe`}
-                className="inline-flex items-center gap-1 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-300/80 px-1.5 py-1 shadow-2xs transition-all shrink-0"
+                className="inline-flex items-center gap-1 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-300/80 px-1.5 py-1 shadow-2xs transition-all shrink-0 whitespace-nowrap"
                 title={isEn ? "La Pulpe · Tikolones" : "La Pulpe · Tikolones"}
                 aria-label={isEn ? "La Pulpe · Tikolones" : "La Pulpe · Tikolones"}
               >
@@ -429,17 +429,15 @@ export default function Navbar({ dict, dictLevels }: { dict: any; dictLevels?: a
                   <path d="M8.8 8.7h6.4M12 8.7v6.2" stroke="#92400e" strokeWidth="2.4" strokeLinecap="round" fill="none" />
                 </svg>
                 <span className="text-[11px] font-black text-amber-900 tabular-nums leading-none">
-                  {(tikolones ?? 0) >= 10000
-                    ? `${Math.floor((tikolones ?? 0) / 1000)}k`
-                    : (tikolones ?? 0).toLocaleString('es-CR')}
+                  {(tikolones ?? 0).toLocaleString('es-CR')}
                 </span>
               </Link>
             )}
             
-            {/* Acceso Rápido Móvil a Próximos Destinos */}
+            {/* Acceso Rápido Móvil a Próximos Destinos (oculto en <460px; siempre disponible destacado dentro del menú ☰) */}
             <Link
               href={`/${currentLang}/proximos-destinos`}
-              className="relative p-1.5 text-stone-700 hover:text-red-600 active:scale-95 transition-all flex items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 shadow-2xs shrink-0"
+              className="hidden min-[460px]:flex relative p-1.5 text-stone-700 hover:text-red-600 active:scale-95 transition-all items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 shadow-2xs shrink-0"
               title={dict?.upcomingDestinations || (isEn ? "My Upcoming Destinations" : "Mis Próximos Destinos")}
               aria-label={dict?.upcomingDestinations || (isEn ? "My Upcoming Destinations" : "Mis Próximos Destinos")}
             >
@@ -451,10 +449,10 @@ export default function Navbar({ dict, dictLevels }: { dict: any; dictLevels?: a
               )}
             </Link>
 
-            {/* Acceso Rápido Móvil a Pasaporte Digital */}
+            {/* Acceso Rápido Móvil a Pasaporte Digital (oculto en <460px; siempre disponible destacado dentro del menú ☰) */}
             <Link
               href={`/${currentLang}/profile?export=passport`}
-              className="relative p-1.5 text-stone-700 hover:text-emerald-700 active:scale-95 transition-all flex items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 shadow-2xs shrink-0"
+              className="hidden min-[460px]:flex relative p-1.5 text-stone-700 hover:text-emerald-700 active:scale-95 transition-all items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 shadow-2xs shrink-0"
               title={dict?.navbar?.digitalPassport || (isEn ? "Export Digital Passport" : "Exportar Pasaporte Digital")}
               aria-label={dict?.navbar?.digitalPassport || (isEn ? "Export Digital Passport" : "Exportar Pasaporte Digital")}
             >
@@ -556,8 +554,13 @@ export default function Navbar({ dict, dictLevels }: { dict: any; dictLevels?: a
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full tabular-nums">
-                🪙 {(tikolones ?? 0).toLocaleString('es-CR')}
+              <span className="inline-flex items-center gap-1 text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap">
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                  <circle cx="12" cy="12.6" r="9.6" fill="#b45309" />
+                  <circle cx="12" cy="11.4" r="9.6" fill="#fbbf24" />
+                  <path d="M8.8 8.7h6.4M12 8.7v6.2" stroke="#92400e" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+                </svg>
+                <span>{(tikolones ?? 0).toLocaleString('es-CR')}</span>
               </span>
             </Link>
 

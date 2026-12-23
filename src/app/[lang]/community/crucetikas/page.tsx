@@ -278,11 +278,15 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
         gamesPlayedToday = Math.max(res.gamesPlayedToday, localCount);
       }
 
-      const gamesRemaining = Math.max(0, 3 - gamesPlayedToday);
-      const limitReached = gamesRemaining === 0 || res.todayEarnedXp >= 90;
+      const maxDailyGames = res.maxDailyGames || 3;
+      const maxDailyXp = res.maxDailyXp || 90;
+      const gamesRemaining = Math.max(0, maxDailyGames - gamesPlayedToday);
+      const limitReached = gamesRemaining === 0 || res.todayEarnedXp >= maxDailyXp;
 
       setDailyStatus({
         ...res,
+        maxDailyGames,
+        maxDailyXp,
         gamesPlayedToday,
         gamesRemaining,
         limitReached,
@@ -296,48 +300,72 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
     fetchStatus();
   }, [fetchStatus]);
 
-  // Configuración de dificultad según turno del día (Turno 1: Sencillo, Turno 2: Medio, Turno 3: Desafío, Práctica: Promedio)
-  const getTurnDifficulty = useCallback((playedCount: number) => {
+  // Configuración de dificultad según turno del día (soporta +1 turno extra de La Pulpe)
+  const getTurnDifficulty = useCallback((playedCount: number, maxGames: number = 3) => {
+    const safeMax = Math.max(3, maxGames);
+    if (playedCount >= safeMax) {
+      // Práctica libre -> misma velocidad del segundo intento (promedio 0.85x)
+      return {
+        turnIndex: playedCount + 1,
+        maxGames: safeMax,
+        title: isEn ? "Practice Mode (Average Speed · 0 XP)" : "Modo Práctica (Velocidad Promedio · 0 XP)",
+        badge: isEn ? "Practice (0 XP)" : "Práctica (0 XP)",
+        colorBadge: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+        speedFactor: 0.85,
+        density: 2,
+        isPractice: true,
+        isExtraTurn: false,
+      };
+    }
+
     if (playedCount === 0) {
       return {
         turnIndex: 1,
-        title: isEn ? "Turn 1/3: Easy (Up to 30 XP)" : "Turno 1/3: Sencillo (Hasta 30 XP)",
+        maxGames: safeMax,
+        title: isEn ? `Turn 1/${safeMax}: Easy (Up to 30 XP)` : `Turno 1/${safeMax}: Sencillo (Hasta 30 XP)`,
         badge: isEn ? "Turn 1 · Easy" : "Turno 1 · Sencillo",
         colorBadge: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
-        speedFactor: 0.65, // Muy relajado para cruzar con calma
+        speedFactor: 0.65,
         density: 2,
         isPractice: false,
+        isExtraTurn: false,
       };
     } else if (playedCount === 1) {
       return {
         turnIndex: 2,
-        title: isEn ? "Turn 2/3: Medium (Up to 30 XP)" : "Turno 2/3: Medio (Hasta 30 XP)",
+        maxGames: safeMax,
+        title: isEn ? `Turn 2/${safeMax}: Medium (Up to 30 XP)` : `Turno 2/${safeMax}: Medio (Hasta 30 XP)`,
         badge: isEn ? "Turn 2 · Medium" : "Turno 2 · Medio",
         colorBadge: "bg-amber-500/20 text-amber-400 border-amber-500/40",
-        speedFactor: 0.85, // Moderado
+        speedFactor: 0.85,
         density: 2,
         isPractice: false,
+        isExtraTurn: false,
       };
     } else if (playedCount === 2) {
       return {
         turnIndex: 3,
-        title: isEn ? "Turn 3/3: Challenging (Up to 30 XP)" : "Turno 3/3: Desafío (Hasta 30 XP)",
-        badge: isEn ? "Turn 3 · Desafío" : "Turno 3 · Desafío",
+        maxGames: safeMax,
+        title: isEn ? `Turn 3/${safeMax}: Challenging (Up to 30 XP)` : `Turno 3/${safeMax}: Desafío (Hasta 30 XP)`,
+        badge: isEn ? "Turn 3 · Challenge" : "Turno 3 · Desafío",
         colorBadge: "bg-rose-500/20 text-rose-400 border-rose-500/40",
-        speedFactor: 1.05, // Retador
+        speedFactor: 1.05,
         density: 3,
         isPractice: false,
+        isExtraTurn: false,
       };
     } else {
-      // Práctica libre -> misma velocidad del segundo intento (promedio 0.85x)
+      // Turno extra comprado en La Pulpe (4/4)
       return {
         turnIndex: playedCount + 1,
-        title: isEn ? "Practice Mode (Average Speed · 0 XP)" : "Modo Práctica (Velocidad Promedio · 0 XP)",
-        badge: isEn ? "Practice (0 XP)" : "Práctica (0 XP)",
-        colorBadge: "bg-purple-500/20 text-purple-300 border-purple-500/40",
-        speedFactor: 0.85, // Promedio exacto del turno 2
+        maxGames: safeMax,
+        title: isEn ? `Extra Turn ${playedCount + 1}/${safeMax} · La Pulpe (Up to 30 XP)` : `Turno Extra ${playedCount + 1}/${safeMax} · La Pulpe (Hasta 30 XP)`,
+        badge: isEn ? "Extra Turn · Pulpe" : "Turno Extra · Pulpe",
+        colorBadge: "bg-amber-400/25 text-amber-300 border-amber-400/60",
+        speedFactor: 0.95,
         density: 2,
-        isPractice: true,
+        isPractice: false,
+        isExtraTurn: true,
       };
     }
   }, [isEn]);
@@ -417,7 +445,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
 
   // Iniciar o reiniciar partida
   const startGame = useCallback(() => {
-    const diff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0);
+    const diff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0, dailyStatus?.maxDailyGames ?? 3);
     lanesRef.current = generateLanes(currentLevel, diff.speedFactor, diff.density);
     slothPos.current = {
       col: 4,
@@ -439,7 +467,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
     setBridgeTimeLeft(0);
     setRewardResult(null);
     playSound("hop");
-  }, [currentLevel, dailyStatus?.gamesPlayedToday, generateLanes, getTurnDifficulty, playSound]);
+  }, [currentLevel, dailyStatus?.gamesPlayedToday, dailyStatus?.maxDailyGames, generateLanes, getTurnDifficulty, playSound]);
 
   // Manejo de fin de partida (rescatado por guardaparques)
   const handleGameOver = useCallback(async (reason: "car" | "water") => {
@@ -461,9 +489,9 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
       localStorage.setItem("crucetikas_high_score", String(effectiveDistance));
     }
 
-    const currentDiff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0);
+    const currentDiff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0, dailyStatus?.maxDailyGames ?? 3);
 
-    // Si ya estamos en modo práctica libre (límite de 3 turnos alcanzado)
+    // Si ya estamos en modo práctica libre (límite diario alcanzado)
     if (currentDiff.isPractice) {
       setLastReward({ xpAwarded: 0, isPractice: true, gamesRemaining: 0 });
       return;
@@ -491,7 +519,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
 
       setLastReward({
         xpAwarded: res.xpAwarded,
-        isPractice: res.limitReached,
+        isPractice: res.xpAwarded === 0 && res.limitReached,
         gamesRemaining: res.gamesRemaining,
       });
 
@@ -513,7 +541,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
     } catch (e) {
       console.warn("Error premiando XP:", e);
     }
-  }, [dailyStatus?.gamesPlayedToday, distance, fetchStatus, getEffectiveUsername, getTurnDifficulty, highScore, isEn, leavesCollected, maxDistanceReached, playSound, refreshGamification, slothsSaved, updateLocalXp, user?.id]);
+  }, [dailyStatus?.gamesPlayedToday, dailyStatus?.maxDailyGames, distance, fetchStatus, getEffectiveUsername, getTurnDifficulty, highScore, isEn, leavesCollected, maxDistanceReached, playSound, refreshGamification, slothsSaved, updateLocalXp, user?.id]);
 
   // Manejo de victoria (llegada al Parque Nacional)
   const handleVictory = useCallback(async () => {
@@ -536,7 +564,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
     const randomTip = CONSERVATION_TIPS[Math.floor(Math.random() * CONSERVATION_TIPS.length)];
     setActiveTip(randomTip);
 
-    const currentDiff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0);
+    const currentDiff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0, dailyStatus?.maxDailyGames ?? 3);
 
     // Si ya estamos en modo práctica libre
     if (currentDiff.isPractice) {
@@ -565,7 +593,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
 
       setLastReward({
         xpAwarded: res.xpAwarded,
-        isPractice: res.limitReached,
+        isPractice: res.xpAwarded === 0 && res.limitReached,
         gamesRemaining: res.gamesRemaining,
       });
 
@@ -587,7 +615,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
     } catch (e) {
       console.warn("Error premiando XP en victoria:", e);
     }
-  }, [dailyStatus?.gamesPlayedToday, fetchStatus, getEffectiveUsername, getTurnDifficulty, isEn, leavesCollected, playSound, refreshGamification, slothsSaved, updateLocalXp, user?.id]);
+  }, [dailyStatus?.gamesPlayedToday, dailyStatus?.maxDailyGames, fetchStatus, getEffectiveUsername, getTurnDifficulty, isEn, leavesCollected, playSound, refreshGamification, slothsSaved, updateLocalXp, user?.id]);
 
   // Pasar al siguiente sector/nivel
   const handleNextLevel = () => {
@@ -1154,7 +1182,9 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
     };
   }, [handleGameOver, isBridgeActive, isPlaying]);
 
-  const turnDiff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0);
+  const maxGamesToday = dailyStatus?.maxDailyGames ?? 3;
+  const maxXpToday = dailyStatus?.maxDailyXp ?? 90;
+  const turnDiff = getTurnDifficulty(dailyStatus?.gamesPlayedToday ?? 0, maxGamesToday);
 
   return (
     <div className="fixed inset-0 h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col justify-between bg-stone-950 text-stone-100 select-none touch-none overscroll-none">
@@ -1274,12 +1304,13 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                     </span>
                   </div>
                   <div className="text-[11px] text-stone-300">
-                    {turnDiff.turnIndex === 1 && (isEn ? "Slow traffic: Great warm-up! Earn up to 30 XP." : "Tráfico lento y espaciado: ¡Buen inicio! Gana hasta 30 XP.")}
-                    {turnDiff.turnIndex === 2 && (isEn ? "Medium traffic: Good pace! Earn up to 30 XP." : "Tráfico moderado: ¡Buen ritmo! Gana hasta 30 XP.")}
-                    {turnDiff.turnIndex === 3 && (isEn ? "Challenging traffic: Highest reward! Earn up to 30 XP." : "Tráfico rápido y retador: ¡Máxima destreza! Gana hasta 30 XP.")}
+                    {turnDiff.turnIndex === 1 && (isEn ? "Slow traffic: Great warm-up! Earn up to 30 XP." : "Tráfico lento y espaciado: ¡Buen inicio! Ganá hasta 30 XP.")}
+                    {turnDiff.turnIndex === 2 && (isEn ? "Medium traffic: Good pace! Earn up to 30 XP." : "Tráfico moderado: ¡Buen ritmo! Ganá hasta 30 XP.")}
+                    {turnDiff.turnIndex === 3 && (isEn ? "Challenging traffic: Highest reward! Earn up to 30 XP." : "Tráfico rápido y retador: ¡Máxima destreza! Ganá hasta 30 XP.")}
+                    {turnDiff.isExtraTurn && (isEn ? "Extra rated turn unlocked from La Pulpe! Earn up to +30 XP." : "¡Turno extra desbloqueado en La Pulpe! Ganá hasta +30 XP adicionales.")}
                   </div>
                   <div className="mt-1.5 text-[10px] text-amber-400 font-bold">
-                    ⭐ {dailyStatus?.gamesRemaining ?? 3} {isEn ? "turn(s) with XP left today" : "turno(s) con XP restantes hoy"}
+                    ⭐ {dailyStatus?.gamesRemaining ?? maxGamesToday} {isEn ? "turn(s) with XP left today" : "turno(s) con XP restantes hoy"}
                   </div>
                 </div>
               ) : (
@@ -1289,13 +1320,13 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                   </div>
                   <p className="text-xs text-stone-200 font-bold leading-snug">
                     {isEn 
-                      ? "You completed your 3 rewarded turns today (90/90 XP)." 
-                      : "¡Completaste tus 3 turnos con XP de hoy! (90/90 XP alcanzados)."}
+                      ? `You completed your ${maxGamesToday} rewarded turns today (${dailyStatus?.todayEarnedXp ?? maxXpToday}/${maxXpToday} XP).` 
+                      : `¡Completaste tus ${maxGamesToday} turnos con XP de hoy! (${dailyStatus?.todayEarnedXp ?? maxXpToday}/${maxXpToday} XP alcanzados).`}
                   </p>
                   <p className="text-[10px] text-stone-400 mt-1 leading-snug">
                     {isEn
                       ? "Average speed active. In this mode you play for fun and to beat your personal distance record! Daily XP resets at midnight."
-                      : "Velocidad promedio activada. En este modo juegas para superar tu récord de metros (no suma más XP). Tus 3 turnos se reinician a medianoche."}
+                      : "Velocidad promedio activada. En este modo jugás para superar tu récord de metros (no suma más XP). Tus turnos se reinician a medianoche."}
                   </p>
                 </div>
               )}
@@ -1311,7 +1342,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                 <Sparkles size={18} />
                 <span>
                   {!turnDiff.isPractice 
-                    ? (isEn ? `START TURN ${turnDiff.turnIndex} OF 3` : `COMENZAR TURNO ${turnDiff.turnIndex} DE 3`)
+                    ? (isEn ? `START TURN ${turnDiff.turnIndex} OF ${maxGamesToday}` : `COMENZAR TURNO ${turnDiff.turnIndex} DE ${maxGamesToday}`)
                     : (isEn ? "PLAY IN PRACTICE MODE" : "JUGAR MODO PRÁCTICA")}
                 </span>
               </button>
@@ -1373,8 +1404,8 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                   </div>
                   <div className="text-[10px] text-stone-300 mt-0.5 leading-tight">
                     {isEn 
-                      ? "3 of 3 daily rewarded games completed. Playing for personal record!" 
-                      : "Ya completaste tus 3 turnos con XP de hoy. Jugando por récord personal."}
+                      ? `${maxGamesToday} of ${maxGamesToday} daily rewarded games completed. Playing for personal record!` 
+                      : `Ya completaste tus ${maxGamesToday} turnos con XP de hoy. Jugando por récord personal.`}
                   </div>
                 </div>
               ) : lastReward && lastReward.xpAwarded > 0 ? (
@@ -1385,7 +1416,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                   <div className="text-[10px] text-stone-300 mt-0.5">
                     {lastReward.gamesRemaining > 0 
                       ? (isEn ? `You have ${lastReward.gamesRemaining} turn(s) with XP remaining today.` : `Te quedan ${lastReward.gamesRemaining} turno(s) con XP hoy.`)
-                      : (isEn ? "3 of 3 turns completed! Next games will be in Free Practice Mode." : "¡3 de 3 turnos completados! Las siguientes partidas serán en Modo Práctica Libre.")}
+                      : (isEn ? `${maxGamesToday} of ${maxGamesToday} turns completed! Next games will be in Free Practice Mode.` : `¡${maxGamesToday} de ${maxGamesToday} turnos completados! Las siguientes partidas serán en Modo Práctica Libre.`)}
                   </div>
                 </div>
               ) : (
@@ -1399,7 +1430,7 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                       : "Tu turno NO fue consumido. Avanza más de 12m o recoge 1 hoja de guarumo para asegurar tus XP."}
                   </div>
                   <div className="text-[10px] text-emerald-400 font-bold mt-1">
-                    ⭐ {dailyStatus?.gamesRemaining ?? 3} {isEn ? "turn(s) with XP available today" : "turno(s) con XP disponibles hoy"}
+                    ⭐ {dailyStatus?.gamesRemaining ?? maxGamesToday} {isEn ? "turn(s) with XP available today" : "turno(s) con XP disponibles hoy"}
                   </div>
                 </div>
               )}
@@ -1468,19 +1499,19 @@ export default function CrucetikasGamePage({ params }: { params: Promise<{ lang:
                   </div>
                   <div className="text-[10px] text-stone-300 mt-0.5 leading-tight">
                     {isEn 
-                      ? "Otico reached the park! (Daily XP was already completed: 3/3 turns)." 
-                      : "¡Otico llegó al parque! (Tu XP diaria ya estaba completada: 3/3 turnos)."}
+                      ? `Otico reached the park! (Daily XP was already completed: ${maxGamesToday}/${maxGamesToday} turns).` 
+                      : `¡Otico llegó al parque! (Tu XP diaria ya estaba completada: ${maxGamesToday}/${maxGamesToday} turnos).`}
                   </div>
                 </div>
               ) : (
                 <div className="w-full max-w-xs bg-emerald-950/50 border border-emerald-500/50 rounded-xl p-2.5 mb-2.5 text-center">
                   <div className="text-xs font-black text-emerald-400">
-                    ⭐ {isEn ? "+30 XP Victory Reward!" : "¡+30 XP Ganados por Victoria Total!"}
+                    ⭐ {isEn ? `+${lastReward?.xpAwarded ?? 30} XP Victory Reward!` : `¡+${lastReward?.xpAwarded ?? 30} XP Ganados por Victoria Total!`}
                   </div>
                   <div className="text-[10px] text-stone-300 mt-0.5">
-                    {dailyStatus?.gamesRemaining > 0 
-                      ? (isEn ? `You have ${dailyStatus.gamesRemaining} turn(s) with XP remaining today.` : `Te quedan ${dailyStatus.gamesRemaining} turno(s) con XP hoy.`)
-                      : (isEn ? "All 3 turns completed! Next games will be in Practice Mode." : "¡Completaste tus 3 turnos! Próximas partidas serán en Modo Práctica Libre.")}
+                    {(lastReward?.gamesRemaining ?? dailyStatus?.gamesRemaining ?? 0) > 0 
+                      ? (isEn ? `You have ${lastReward?.gamesRemaining ?? dailyStatus?.gamesRemaining} turn(s) with XP remaining today.` : `Te quedan ${lastReward?.gamesRemaining ?? dailyStatus?.gamesRemaining} turno(s) con XP hoy.`)
+                      : (isEn ? `All ${maxGamesToday} turns completed! Next games will be in Practice Mode.` : `¡Completaste tus ${maxGamesToday} turnos! Próximas partidas serán en Modo Práctica Libre.`)}
                   </div>
                 </div>
               )}

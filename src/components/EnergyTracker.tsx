@@ -10,13 +10,13 @@ export default function EnergyTracker() {
   const dict = useDictionary();
 
   const isEnglish = dict?.categories?.ALL === 'All';
-  const label = isEnglish ? 'Stamps' : 'Estampillas';
+  const label = isEnglish ? 'Tickets' : 'Tiquetes';
 
   // We can render 3 small tickets to represent the energy
   const maxStamps = 3;
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 bg-stone-100 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border border-stone-200 shadow-sm shrink-0" title={isEnglish ? `${estampillas} ${label} remaining today` : `${estampillas} ${label} restantes hoy`}>
+    <div className="flex items-center gap-1 sm:gap-2 bg-stone-100 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-stone-200 shadow-sm shrink-0" title={isEnglish ? `${estampillas} ${label} remaining today` : `${estampillas} ${label} restantes hoy`}>
       <div className="flex -space-x-1">
         {[...Array(maxStamps)].map((_, i) => (
           <Ticket 

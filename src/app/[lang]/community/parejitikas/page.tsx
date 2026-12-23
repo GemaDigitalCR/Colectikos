@@ -89,6 +89,7 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
   const [isVictoryModalOpen, setIsVictoryModalOpen] = useState(false);
   const [rewardResult, setRewardResult] = useState<AwardXPResult | null>(null);
   const [isAwarding, setIsAwarding] = useState(false);
+  const hasWonRef = useRef(false);
 
   // Récords
   const [bestMoves, setBestMoves] = useState<number | null>(null);
@@ -152,6 +153,7 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
     setIsVictoryModalOpen(false);
     setRewardResult(null);
     setIsNewRecord(false);
+    hasWonRef.current = false;
 
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -169,6 +171,8 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
 
     if (forcePractice) {
       setIsPracticeMode(true);
+    } else if (canPlayOfficial) {
+      setIsPracticeMode(false);
     }
 
     try {
@@ -416,8 +420,10 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
     }
   };
 
-  // Manejo de victoria
+  // Manejo de victoria (protegido contra doble ejecución accidental)
   const handleGameWin = async (finalMoves: number) => {
+    if (hasWonRef.current) return;
+    hasWonRef.current = true;
     setIsTimerActive(false);
     playSound('victory');
 
@@ -581,9 +587,9 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
         </div>
       </div>
 
-      {/* BANNER DE ADVERTENCIA Y CUOTA DIARIA (2 PARTIDAS / 100 XP MÁX) */}
+      {/* BANNER DE ADVERTENCIA Y CUOTA DIARIA (2 PARTIDAS + EXTRA DE LA PULPE) */}
       <div className="max-w-4xl mx-auto mb-4">
-        {dailyStatus.gamesRemaining === 2 ? (
+        {dailyStatus.gamesRemaining >= 2 ? (
           <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300/80 rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="flex h-3 w-3 relative">
@@ -593,22 +599,26 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs sm:text-sm font-black text-emerald-950">
-                    {isEn ? "Daily Game 1 of 2" : "Partida 1 de 2 de hoy"}
+                    {isEn
+                      ? `Daily Game ${dailyStatus.gamesPlayedToday + 1} of ${dailyStatus.maxDailyGames}`
+                      : `Partida ${dailyStatus.gamesPlayedToday + 1} de ${dailyStatus.maxDailyGames} de hoy`}
                   </span>
                   <span className="bg-emerald-200/80 text-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full">
-                    {isEn ? "2 of 2 Available" : "2 de 2 Disponibles"}
+                    {isEn
+                      ? `${dailyStatus.gamesRemaining} of ${dailyStatus.maxDailyGames} Available`
+                      : `${dailyStatus.gamesRemaining} de ${dailyStatus.maxDailyGames} Disponibles`}
                   </span>
                 </div>
                 <p className="text-[11px] sm:text-xs text-emerald-800">
                   {isEn
-                    ? "You can play maximum 2 times per day. Earn up to 100 daily XPs (50 XP per game)!"
-                    : "Únicamente puedes jugar 2 veces al día. ¡Gana hasta 100 XPs diarios (50 XP por partida)!"}
+                    ? `You can play ${dailyStatus.maxDailyGames} rated games today. Earn up to ${dailyStatus.maxDailyXp} daily XPs (50 XP per game)!`
+                    : `Tenés ${dailyStatus.maxDailyGames} partidas puntuadas hoy. ¡Ganá hasta ${dailyStatus.maxDailyXp} XPs diarios (50 XP por partida)!`}
                 </p>
               </div>
             </div>
             <div className="text-right shrink-0">
               <span className="text-xs font-black text-emerald-900 bg-white/80 px-2.5 py-1 rounded-xl border border-emerald-200">
-                ⭐ {isEn ? "Max 100 XPs/day" : "Máx 100 XPs/día"}
+                ⭐ {isEn ? `Max ${dailyStatus.maxDailyXp} XPs/day` : `Máx ${dailyStatus.maxDailyXp} XPs/día`}
               </span>
             </div>
           </div>
@@ -622,7 +632,9 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs sm:text-sm font-black text-amber-950">
-                    {isEn ? "Daily Game 2 of 2 (LAST GAME TODAY)" : "Partida 2 de 2 (¡ÚLTIMA PARTIDA DE HOY!)"}
+                    {isEn
+                      ? `Daily Game ${dailyStatus.maxDailyGames} of ${dailyStatus.maxDailyGames} (LAST GAME TODAY)`
+                      : `Partida ${dailyStatus.maxDailyGames} de ${dailyStatus.maxDailyGames} (¡ÚLTIMA PARTIDA DE HOY!)`}
                   </span>
                   <span className="bg-amber-200 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-full">
                     {isEn ? "1 Game Left" : "1 Partida Restante"}
@@ -630,8 +642,8 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                 </div>
                 <p className="text-[11px] sm:text-xs text-amber-900 font-medium">
                   {isEn
-                    ? `You've earned ${dailyStatus.todayEarnedXp}/100 XPs today. This is your final game to claim remaining XPs!`
-                    : `Has ganado ${dailyStatus.todayEarnedXp}/100 XPs hoy. ¡Es tu última oportunidad del día para sumar XPs!`}
+                    ? `You've earned ${dailyStatus.todayEarnedXp}/${dailyStatus.maxDailyXp} XPs today. This is your final game to claim remaining XPs!`
+                    : `Has ganado ${dailyStatus.todayEarnedXp}/${dailyStatus.maxDailyXp} XPs hoy. ¡Es tu última oportunidad del día para sumar XPs!`}
                 </p>
               </div>
             </div>
@@ -648,7 +660,9 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs sm:text-sm font-black text-stone-900">
-                    {isEn ? "Daily Limit Reached (2 of 2 Games Played)" : "Límite Diario Alcanzado (2 de 2 Partidas Jugadas)"}
+                    {isEn
+                      ? `Daily Limit Reached (${dailyStatus.maxDailyGames} of ${dailyStatus.maxDailyGames} Games Played)`
+                      : `Límite Diario Alcanzado (${dailyStatus.maxDailyGames} de ${dailyStatus.maxDailyGames} Partidas Jugadas)`}
                   </span>
                   <span className="bg-rose-100 text-rose-800 text-[10px] font-black px-2 py-0.5 rounded-full">
                     {isEn ? "0 Left Today" : "0 Disponibles Hoy"}
@@ -656,8 +670,8 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                 </div>
                 <p className="text-[11px] sm:text-xs text-stone-600">
                   {isEn
-                    ? `You reached your 2 daily games and accumulated ${dailyStatus.todayEarnedXp}/100 XPs. Come back tomorrow at midnight!`
-                    : `Completaste tus 2 partidas diarias con ${dailyStatus.todayEarnedXp}/100 XPs acumulados. ¡Se reinicia a medianoche!`}
+                    ? `You reached your ${dailyStatus.maxDailyGames} daily games and accumulated ${dailyStatus.todayEarnedXp}/${dailyStatus.maxDailyXp} XPs. Come back tomorrow at midnight!`
+                    : `Completaste tus ${dailyStatus.maxDailyGames} partidas diarias con ${dailyStatus.todayEarnedXp}/${dailyStatus.maxDailyXp} XPs acumulados. ¡Se reinicia a medianoche!`}
                 </p>
               </div>
             </div>
@@ -787,13 +801,15 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-black text-emerald-950 mb-2">
-              {isEn ? "Daily Limit Reached (2/2 Games)" : "¡Completaste tus 2 Partidas de Hoy!"}
+              {isEn
+                ? `Daily Limit Reached (${dailyStatus.maxDailyGames}/${dailyStatus.maxDailyGames} Games)`
+                : `¡Completaste tus ${dailyStatus.maxDailyGames} Partidas de Hoy!`}
             </h2>
 
             <p className="text-stone-600 text-xs sm:text-sm mb-6 leading-relaxed max-w-md mx-auto">
               {isEn
-                ? "Parejitikas allows a maximum of 2 games per day to maintain fair competition and daily brain training. You can earn up to 100 XPs daily (up to 50 XP per game)."
-                : "Parejitikas permite únicamente 2 partidas al día para cuidar el balance en los rankings y entrenar tu memoria diariamente. Puedes ganar hasta un máximo de 100 XPs diarios (hasta 50 XP por partida)."}
+                ? `Parejitikas allows ${dailyStatus.maxDailyGames} rated games today to maintain fair competition and daily brain training. You can earn up to ${dailyStatus.maxDailyXp} XPs today (up to 50 XP per game).`
+                : `Parejitikas permite ${dailyStatus.maxDailyGames} partidas puntuadas hoy para cuidar el balance en los rankings y entrenar tu memoria diariamente. Podés ganar hasta ${dailyStatus.maxDailyXp} XPs hoy (hasta 50 XP por partida).`}
             </p>
 
             {/* Resumen del día */}
@@ -803,7 +819,7 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                   {isEn ? "Games Today" : "Partidas Jugadas"}
                 </div>
                 <div className="text-2xl font-black text-stone-800">
-                  2 / 2 🎯
+                  {dailyStatus.gamesPlayedToday} / {dailyStatus.maxDailyGames} 🎯
                 </div>
               </div>
 
@@ -812,7 +828,7 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                   {isEn ? "XP Earned Today" : "XPs Ganados Hoy"}
                 </div>
                 <div className="text-2xl font-black text-emerald-700">
-                  {dailyStatus.todayEarnedXp} / 100 ⭐
+                  {dailyStatus.todayEarnedXp} / {dailyStatus.maxDailyXp} ⭐
                 </div>
               </div>
             </div>
@@ -1072,13 +1088,15 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                 <Trophy size={40} className="drop-shadow-sm" />
               </div>
 
-              {/* Badge de Partida 1 o 2 */}
+              {/* Badge de Partida completada */}
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black mb-2 border border-emerald-200">
                 <span>🎯</span>
                 <span>
-                  {rewardResult?.gamesPlayedToday === 1
-                    ? (isEn ? "Game 1 of 2 Completed!" : "¡Partida 1 de 2 Completada!")
-                    : (isEn ? "Game 2 of 2 Completed!" : "¡Partida 2 de 2 Completada!")}
+                  {isPracticeMode
+                    ? (isEn ? "Practice Game Completed!" : "¡Partida de Práctica Completada!")
+                    : (isEn
+                        ? `Game ${rewardResult?.gamesPlayedToday ?? dailyStatus.gamesPlayedToday} of ${rewardResult?.maxDailyGames ?? dailyStatus.maxDailyGames} Completed!`
+                        : `¡Partida ${rewardResult?.gamesPlayedToday ?? dailyStatus.gamesPlayedToday} de ${rewardResult?.maxDailyGames ?? dailyStatus.maxDailyGames} Completada!`)}
                 </span>
               </div>
 
@@ -1141,19 +1159,23 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
                   <Sparkles size={28} className="text-yellow-300" />
                 </div>
                 
-                {/* Cuota Diaria y Mensaje de 2 Partidas */}
+                {/* Cuota Diaria y Mensaje de Partidas Restantes */}
                 <div className="mt-3 pt-3 border-t border-emerald-400/40 text-xs">
-                  {rewardResult?.gamesRemaining === 1 ? (
+                  {isAwarding ? (
                     <div className="bg-emerald-700/60 rounded-xl p-2 text-emerald-100 font-bold">
-                      {isEn 
-                        ? `🎉 1 game left today! You've earned ${rewardResult.todayEarnedXp}/100 XPs so far.` 
-                        : `🎉 ¡Te queda 1 partida hoy! Has acumulado ${rewardResult.todayEarnedXp}/100 XPs hoy.`}
+                      {isEn ? "Saving your XPs..." : "Guardando tus XPs..."}
+                    </div>
+                  ) : (rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining) > 0 ? (
+                    <div className="bg-emerald-700/60 rounded-xl p-2 text-emerald-100 font-bold">
+                      {isEn
+                        ? `🎉 ${rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining} rated ${(rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining) === 1 ? 'game' : 'games'} left today! (${rewardResult?.todayEarnedXp ?? dailyStatus.todayEarnedXp}/${rewardResult?.maxDailyXp ?? dailyStatus.maxDailyXp} XPs)`
+                        : `🎉 ¡Te ${(rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining) === 1 ? 'queda 1 partida puntuada' : `quedan ${rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining} partidas puntuadas`} hoy! (${rewardResult?.todayEarnedXp ?? dailyStatus.todayEarnedXp}/${rewardResult?.maxDailyXp ?? dailyStatus.maxDailyXp} XPs)`}
                     </div>
                   ) : (
                     <div className="bg-emerald-700/60 rounded-xl p-2 text-emerald-100 font-bold">
                       {isEn
-                        ? `🏁 2 of 2 games completed today (${rewardResult?.todayEarnedXp ?? dailyStatus.todayEarnedXp}/100 daily XPs). Resets at midnight!`
-                        : `🏁 2 de 2 partidas completadas hoy (${rewardResult?.todayEarnedXp ?? dailyStatus.todayEarnedXp}/100 XPs diarios). ¡Se reinicia a medianoche!`}
+                        ? `🏁 ${rewardResult?.maxDailyGames ?? dailyStatus.maxDailyGames} of ${rewardResult?.maxDailyGames ?? dailyStatus.maxDailyGames} games completed today (${rewardResult?.todayEarnedXp ?? dailyStatus.todayEarnedXp}/${rewardResult?.maxDailyXp ?? dailyStatus.maxDailyXp} daily XPs). Resets at midnight!`
+                        : `🏁 ${rewardResult?.maxDailyGames ?? dailyStatus.maxDailyGames} de ${rewardResult?.maxDailyGames ?? dailyStatus.maxDailyGames} partidas completadas hoy (${rewardResult?.todayEarnedXp ?? dailyStatus.todayEarnedXp}/${rewardResult?.maxDailyXp ?? dailyStatus.maxDailyXp} XPs diarios). ¡Se reinicia a medianoche!`}
                     </div>
                   )}
                 </div>
@@ -1168,13 +1190,24 @@ export default function ParejitikasPage({ params }: { params: Promise<{ lang: st
 
               {/* Botones de acción según las partidas restantes */}
               <div className="flex flex-col gap-2.5">
-                {rewardResult?.gamesRemaining === 1 || dailyStatus.gamesRemaining === 1 ? (
+                {isAwarding ? (
+                  <button
+                    disabled
+                    className="w-full py-3.5 rounded-2xl bg-stone-200 text-stone-500 font-black text-sm flex items-center justify-center gap-2 cursor-wait"
+                  >
+                    <span>{isEn ? "Updating turns..." : "Actualizando turnos..."}</span>
+                  </button>
+                ) : (rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining) > 0 ? (
                   <button
                     onClick={() => startNewGame(false)}
                     className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm transition-all shadow-md active:scale-95 flex items-center justify-center gap-2"
                   >
                     <RotateCcw size={18} />
-                    <span>{isEn ? "Play My 2nd & Final Game Today!" : "¡Jugar mi 2da y última partida de hoy!"}</span>
+                    <span>
+                      {(rewardResult ? rewardResult.gamesRemaining : dailyStatus.gamesRemaining) === 1
+                        ? (isEn ? "Play My Final Rated Game Today!" : "¡Jugar mi última partida puntuada de hoy!")
+                        : (isEn ? "Play Next Rated Game!" : "¡Jugar mi siguiente partida puntuada!")}
+                    </span>
                   </button>
                 ) : (
                   <button

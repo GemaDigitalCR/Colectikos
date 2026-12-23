@@ -744,9 +744,9 @@ export default function SopitikaPage({ params }: { params: Promise<{ lang: strin
                 <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 text-xs font-black border border-amber-200 flex items-center gap-1 shadow-sm">
                   <span>🎯</span>
                   <span>
-                    {dailyStatus.gamesPlayedToday === 0
-                      ? (isEn ? "Daily Game 1 of 2" : "Partida 1 de 2")
-                      : (isEn ? "Daily Game 2 of 2" : "Partida 2 de 2")}
+                    {isEn
+                      ? `Daily Game ${Math.min(dailyStatus.gamesPlayedToday + 1, dailyStatus.maxDailyGames)} of ${dailyStatus.maxDailyGames}`
+                      : `Partida ${Math.min(dailyStatus.gamesPlayedToday + 1, dailyStatus.maxDailyGames)} de ${dailyStatus.maxDailyGames}`}
                   </span>
                 </span>
                 <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-black border border-emerald-200">
@@ -1074,7 +1074,7 @@ export default function SopitikaPage({ params }: { params: Promise<{ lang: strin
 
               {!isPracticeMode && rewardResult && (
                 <div className="mt-2 text-xs border-t border-emerald-400/40 pt-2 flex items-center justify-between opacity-95">
-                  <span>{isEn ? "Daily XP:" : "XP Diario:"} <strong>{rewardResult.todayEarnedXp}/100</strong></span>
+                  <span>{isEn ? "Daily XP:" : "XP Diario:"} <strong>{rewardResult.todayEarnedXp}/{rewardResult.maxDailyXp}</strong></span>
                   <span>{isEn ? "Total XP:" : "Total XP:"} <strong>{rewardResult.newTotalXp}</strong></span>
                 </div>
               )}
@@ -1137,7 +1137,11 @@ export default function SopitikaPage({ params }: { params: Promise<{ lang: strin
                   className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm transition-all shadow-md active:scale-95 flex items-center justify-center gap-2"
                 >
                   <RotateCcw size={18} />
-                  <span>{isEn ? "Play My 2nd Daily Game!" : "¡Jugar mi 2da partida de hoy!"}</span>
+                  <span>
+                    {isEn
+                      ? `Play Rated Game ${Math.min(dailyStatus.gamesPlayedToday + 1, dailyStatus.maxDailyGames)} of ${dailyStatus.maxDailyGames}!`
+                      : `¡Jugar mi partida ${Math.min(dailyStatus.gamesPlayedToday + 1, dailyStatus.maxDailyGames)} de ${dailyStatus.maxDailyGames} de hoy!`}
+                  </span>
                 </button>
               ) : (
                 <button

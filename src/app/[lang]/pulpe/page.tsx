@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, use, useCallback } from "react";
+import React, { useEffect, useState, use, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { toast as sonnerToast } from "sonner";
@@ -15,6 +15,8 @@ import {
   ArrowRight,
   Store,
   Palmtree,
+  X,
+  CheckCircle2,
 } from "lucide-react";
 import {
   PULPE_ITEMS,
@@ -51,6 +53,20 @@ const COIN_SVG = (
   </svg>
 );
 
+const COIN_SM_SVG = (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 inline-block" aria-hidden="true">
+    <circle cx="12" cy="12.6" r="9.6" fill="#b45309" />
+    <circle cx="12" cy="11.4" r="9.6" fill="#fbbf24" />
+    <path
+      d="M8.8 8.7h6.4M12 8.7v6.2"
+      stroke="#92400e"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      fill="none"
+    />
+  </svg>
+);
+
 function getFramePreviewStyle(itemId: string): string {
   const cls = getPostcardFrameClass(itemId);
   if (!cls) return "border border-stone-200";
@@ -71,6 +87,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
   } = useProgress() as any;
 
   const [loading, setLoading] = useState(true);
+  const hasLoadedOnceRef = useRef(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [state, setState] = useState<PulpeStateResponse>({
     success: true,
@@ -88,6 +105,31 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
   });
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
   const [fxDemo, setFxDemo] = useState<string | null>(null);
+  const [confirmItem, setConfirmItem] = useState<PulpeItem | null>(null);
+  const [successBanner, setSuccessBanner] = useState<{
+    title: string;
+    subtitle?: string;
+    ctaHref?: string;
+    ctaLabel?: string;
+  } | null>(null);
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSuccessBanner = useCallback(
+    (payload: { title: string; subtitle?: string; ctaHref?: string; ctaLabel?: string }) => {
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      setSuccessBanner(payload);
+      bannerTimerRef.current = setTimeout(() => {
+        setSuccessBanner(null);
+      }, 6000);
+    },
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+    };
+  }, []);
 
   const getLocalUsername = useCallback(() => {
     let localUsername = user?.username || undefined;
@@ -112,11 +154,14 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
     [refreshGamification, setTikolonesLocal, setEquippedCosmeticsLocal]
   );
 
-  const loadState = useCallback(async () => {
-    setLoading(true);
+  const loadState = useCallback(async (silent = false) => {
+    if (!silent && !hasLoadedOnceRef.current) {
+      setLoading(true);
+    }
     try {
       const res = await getPulpeState(getLocalUsername(), user?.id);
       setState(res);
+      hasLoadedOnceRef.current = true;
       if (res.equipped.profileTitle) {
         setPreviewTitleId(res.equipped.profileTitle);
       }
@@ -132,15 +177,15 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
 
   useEffect(() => {
     if (clerkLoaded) {
-      loadState();
+      loadState(false);
     }
   }, [clerkLoaded, loadState]);
 
-  // Mantener La Pulpe sincronizada en tiempo real si el usuario vuelve a la pestaña (ej. tras jugar Tiko Playa)
+  // Mantener La Pulpe sincronizada en tiempo real si el usuario vuelve a la pestaña (silencioso, sin parpadeo)
   useEffect(() => {
     if (!clerkLoaded) return;
     const onFocus = () => {
-      loadState();
+      loadState(true);
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
@@ -153,7 +198,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
     }
   }, [contextTikolones, state.isLoggedIn, state.tikolones]);
 
-  const handleBuy = async (item: PulpeItem) => {
+  const requestBuyConfirmation = (item: PulpeItem) => {
     if (!state.isLoggedIn) {
       sonnerToast.error(
         isEn ? "Sign in to redeem items at La Pulpe." : "Iniciá sesión para canjear artículos en La Pulpe."
@@ -171,44 +216,96 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
     if (state.tikolones < item.price) {
       sonnerToast.error(
         isEn
-          ? `You need ${(item.price - state.tikolones).toLocaleString()} more Tikolones. Play Tiko Beach to earn more!`
-          : `Te faltan ${(item.price - state.tikolones).toLocaleString()} Tikolones. ¡Jugá Tiko Playa para ganar más!`
+          ? `You need ${(item.price - state.tikolones).toLocaleString("es-CR")} more Tikolones. Play Tiko Beach to earn more!`
+          : `Te faltan ${(item.price - state.tikolones).toLocaleString("es-CR")} Tikolones. ¡Jugá Tiko Playa para ganar más!`
       );
       return;
     }
+    setConfirmItem(item);
+  };
 
+  const handleBuy = async (item: PulpeItem) => {
     setBusyId(item.id);
     try {
       const res = await purchasePulpeItem(item.id, getLocalUsername(), user?.id);
       if (res.success && res.state) {
         setState(res.state);
         syncContextFromPulpe(res.state);
+        setConfirmItem(null);
         if (item.category === "unlock_effect") {
           setFxDemo(item.id);
           setTimeout(() => setFxDemo(null), 1800);
         }
-        sonnerToast.success(
-          isEn
-            ? `${item.emoji} ${item.nameEn} unlocked!`
-            : `${item.emoji} ¡Canjeaste ${item.nameEs}!`,
-          {
-            description:
-              item.category === "game_turns"
-                ? isEn
-                  ? "Your extra rated turn for today is ready!"
-                  : "¡Tu turno adicional puntuado de hoy ya está listo!"
-                : item.id === "extra_stamp"
-                ? isEn
-                  ? "You now have +1 ticket ready in your album!"
-                  : "¡Ya tenés +1 tiquete listo en tu álbum!"
-                : item.slot
-                ? isEn
-                  ? "Automatically equipped on your account."
-                  : "Se equipó automáticamente en tu cuenta."
-                : undefined,
-          }
+
+        const cleanGameName = (isEn ? item.nameEn : item.nameEs).replace(
+          /^Turno extra · |^Extra Turn · /,
+          ""
         );
+        const gameRoute =
+          item.gameKey === "crucetikas"
+            ? `/${lang}/community/crucetiko`
+            : item.gameKey
+            ? `/${lang}/community/${item.gameKey}`
+            : undefined;
+
+        const title =
+          item.category === "game_turns"
+            ? isEn
+              ? `Done! +1 turn in ${cleanGameName}`
+              : `¡Listo! +1 turno en ${cleanGameName}`
+            : item.id === "extra_stamp"
+            ? isEn
+              ? "Done! +1 extra ticket added"
+              : "¡Listo! +1 tiquete extra sumado"
+            : item.id === "shield_streak"
+            ? isEn
+              ? "Done! Streak Shield saved"
+              : "¡Listo! Seguro de Racha guardado"
+            : isEn
+            ? `Done! ${item.nameEn} redeemed`
+            : `¡Listo! Canjeaste ${item.nameEs}`;
+
+        const subtitle =
+          item.category === "game_turns"
+            ? isEn
+              ? "Your extra rated turn for today is ready."
+              : "Tu partida puntuada adicional de hoy ya está activa."
+            : item.id === "extra_stamp"
+            ? isEn
+              ? "Ready to unlock another postcard in your album."
+              : "Ya podés desbloquear una postal adicional en tu álbum."
+            : item.slot
+            ? isEn
+              ? "Equipped automatically on your account."
+              : "Se equipó automáticamente en tu cuenta."
+            : undefined;
+
+        showSuccessBanner({
+          title,
+          subtitle,
+          ctaHref:
+            gameRoute ||
+            (item.id === "extra_stamp" ||
+            item.category === "postcard_frame" ||
+            item.category === "album_theme"
+              ? `/${lang}`
+              : undefined),
+          ctaLabel: gameRoute
+            ? isEn
+              ? "Play now →"
+              : "Ir a jugar →"
+            : item.id === "extra_stamp" ||
+              item.category === "postcard_frame" ||
+              item.category === "album_theme"
+            ? isEn
+              ? "View album →"
+              : "Ver mi álbum →"
+            : undefined,
+        });
+
+        sonnerToast.success(`${item.emoji} ${title}`, { description: subtitle });
       } else {
+        setConfirmItem(null);
         sonnerToast.error(res.error || (isEn ? "Could not complete purchase." : "No se pudo completar el canje."));
       }
     } catch {
@@ -225,15 +322,15 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
       if (res.success && res.state) {
         setState(res.state);
         syncContextFromPulpe(res.state);
-        sonnerToast.success(
-          itemId
-            ? isEn
-              ? "Equipped! ✨"
-              : "¡Equipado! ✨"
-            : isEn
-            ? "Reset to default style."
-            : "Vuelto al estilo clásico."
-        );
+        const msg = itemId
+          ? isEn
+            ? "Equipped! ✨"
+            : "¡Equipado! ✨"
+          : isEn
+          ? "Reset to default style."
+          : "Vuelto al estilo clásico.";
+        showSuccessBanner({ title: msg });
+        sonnerToast.success(msg);
       }
     } catch {
       sonnerToast.error(isEn ? "Could not update." : "No se pudo equipar.");
@@ -279,9 +376,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
           type="button"
           disabled={isBusy}
           onClick={() => handleEquip(item.slot!, equipped ? null : item.id)}
-          className={`w-full rounded-full font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-            compact ? "py-1.5 px-3 text-xs" : "py-2 px-4 text-xs sm:text-sm"
-          } ${
+          className={`w-full min-h-[42px] rounded-full font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs sm:text-sm ${
             equipped
               ? "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200/80"
               : "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs"
@@ -289,7 +384,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
         >
           {equipped ? (
             <>
-              <Check className="w-3.5 h-3.5" />
+              <Check className="w-4 h-4 shrink-0" />
               <span>{isEn ? "Equipped" : "Equipado"}</span>
             </>
           ) : (
@@ -304,9 +399,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
         <button
           type="button"
           disabled
-          className={`w-full rounded-full font-bold bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed ${
-            compact ? "py-1.5 px-3 text-xs" : "py-2 px-4 text-xs sm:text-sm"
-          }`}
+          className="w-full min-h-[42px] rounded-full font-bold bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed whitespace-nowrap px-3 text-xs sm:text-sm"
         >
           {maxShields
             ? isEn
@@ -324,11 +417,9 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
         <button
           type="button"
           disabled
-          className={`w-full rounded-full font-bold bg-stone-200/90 text-stone-600 flex items-center justify-center gap-1 cursor-not-allowed ${
-            compact ? "py-1.5 px-3 text-[11px]" : "py-2 px-3 text-xs"
-          }`}
+          className="w-full min-h-[42px] rounded-full font-bold bg-stone-200/90 text-stone-600 flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap px-3 text-xs"
         >
-          <Lock className="w-3.5 h-3.5" />
+          <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>{isEn ? `Lvl ${item.minLevel}+` : `Nivel ${item.minLevel}+`}</span>
         </button>
       );
@@ -338,20 +429,26 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
       <button
         type="button"
         disabled={isBusy || tooExpensive || !state.isLoggedIn}
-        onClick={() => handleBuy(item)}
-        className={`w-full rounded-full font-extrabold transition-all flex items-center justify-center gap-1.5 ${
-          compact ? "py-1.5 px-3 text-xs" : "py-2 px-4 text-xs sm:text-sm"
-        } ${
+        onClick={() => requestBuyConfirmation(item)}
+        className={`w-full min-h-[42px] rounded-full font-extrabold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs sm:text-sm tabular-nums ${
           tooExpensive || !state.isLoggedIn
             ? "bg-stone-200 text-stone-500 cursor-not-allowed"
             : "bg-[#2e6f4e] hover:bg-[#23573d] active:scale-[0.98] text-white shadow-sm cursor-pointer"
         }`}
       >
-        <span>
-          {isBusy
-            ? "..."
-            : `${isEn ? "Redeem" : "Canjear"} · ${item.price.toLocaleString("es-CR")}`}
-        </span>
+        {isBusy ? (
+          <span>...</span>
+        ) : compact ? (
+          <>
+            {COIN_SM_SVG}
+            <span>{item.price.toLocaleString("es-CR")}</span>
+          </>
+        ) : (
+          <>
+            {COIN_SM_SVG}
+            <span>{`${isEn ? "Redeem" : "Canjear"} · ${item.price.toLocaleString("es-CR")}`}</span>
+          </>
+        )}
       </button>
     );
   };
@@ -393,37 +490,49 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               </p>
             </div>
 
-            {/* Saldo de Tikolones + Otico */}
+            {/* Saldo de Tikolones + Nivel (esqueleto limpio durante la carga inicial) */}
             <div className="flex flex-col items-end shrink-0">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-amber-300/40 px-3 py-1.5 shadow-inner">
-                {COIN_SVG}
-                <span className="text-base sm:text-xl font-black text-amber-300 tabular-nums">
-                  {loading ? "..." : state.tikolones.toLocaleString("es-CR")}
-                </span>
-              </div>
-              <span className="mt-1 text-[10px] font-bold text-emerald-200/85">
-                {isEn ? `Level ${state.level}` : `Nivel ${state.level}`} · {state.xp.toLocaleString("es-CR")} XP
-              </span>
+              {loading ? (
+                <>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-amber-300/30 px-3 py-1.5 shadow-inner">
+                    {COIN_SVG}
+                    <span className="h-5 w-14 rounded-md bg-amber-300/30 animate-pulse inline-block" />
+                  </div>
+                  <span className="mt-1.5 h-3 w-24 rounded bg-emerald-200/25 animate-pulse inline-block" />
+                </>
+              ) : (
+                <>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-amber-300/40 px-3 py-1.5 shadow-inner">
+                    {COIN_SVG}
+                    <span className="text-base sm:text-xl font-black text-amber-300 tabular-nums">
+                      {state.tikolones.toLocaleString("es-CR")}
+                    </span>
+                  </div>
+                  <span className="mt-1 text-[10px] font-bold text-emerald-200/85">
+                    {isEn ? `Level ${state.level}` : `Nivel ${state.level}`} · {state.xp.toLocaleString("es-CR")} XP
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
           {/* Otico asomándose + botón a Tiko Playa (con espacio reservado para Otico en desktop) */}
-          <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 sm:pr-28">
+          <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 sm:pr-28">
             <Link
               href={`/${lang}/community/playa`}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200 hover:text-amber-100 transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-full bg-white/12 hover:bg-white/20 border border-amber-300/35 text-xs font-extrabold text-amber-200 hover:text-amber-100 transition-colors"
             >
-              <Palmtree className="w-4 h-4" />
+              <Palmtree className="w-4 h-4 shrink-0" />
               <span>
                 {isEn
-                  ? "Need more Tikolones? Play Tiko Beach →"
-                  : "¿Ocupás más Tikolones? Ganálos en Tiko Playa →"}
+                  ? "Earn more Tikolones in Tiko Beach →"
+                  : "Ganar más Tikolones en Tiko Playa →"}
               </span>
             </Link>
-            <span className="text-[11px] font-semibold text-emerald-200/80">
-              {isEn
-                ? "💡 Boutique Hotel in Tiko Beach: 5,000 🪙"
-                : "💡 Hotel Boutique en Tiko Playa: 5,000 🪙"}
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-100/90 tabular-nums">
+              <span>{isEn ? "💡 Boutique Hotel in Tiko Beach:" : "💡 Hotel Boutique en Tiko Playa:"}</span>
+              {COIN_SM_SVG}
+              <strong className="text-amber-200">{(5000).toLocaleString("es-CR")}</strong>
             </span>
           </div>
 
@@ -434,8 +543,48 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
           />
         </section>
 
+        {/* Esqueleto de carga para evitar mostrar Nivel 1 / botones bloqueados mientras responde el servidor */}
+        {loading ? (
+          <div className="mt-5 space-y-6 animate-pulse" aria-busy="true" aria-label={isEn ? "Loading La Pulpe" : "Cargando La Pulpe"}>
+            <div className="rounded-[1.5rem] bg-[#fffdf8] border border-stone-200 p-5 flex flex-col sm:flex-row items-center gap-4">
+              <div className="w-28 sm:w-32 aspect-[3/4] rounded-2xl bg-stone-200 shrink-0" />
+              <div className="flex-1 w-full space-y-2.5">
+                <div className="h-4 w-32 rounded-full bg-stone-200 mx-auto sm:mx-0" />
+                <div className="h-6 w-56 rounded-lg bg-stone-200 mx-auto sm:mx-0" />
+                <div className="h-4 w-full max-w-md rounded bg-stone-100 mx-auto sm:mx-0" />
+                <div className="h-9 w-44 rounded-full bg-stone-200 mx-auto sm:mx-0 mt-3" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[1, 2].map((i) => (
+                <div key={i} className="rounded-2xl bg-[#fffdf8] border border-stone-200 p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="w-11 h-11 rounded-2xl bg-stone-200 shrink-0" />
+                    <div className="space-y-2 flex-1">
+                      <div className="h-4 w-32 rounded bg-stone-200" />
+                      <div className="h-3 w-44 rounded bg-stone-100" />
+                    </div>
+                  </div>
+                  <div className="h-8 w-24 rounded-full bg-stone-200 shrink-0" />
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="rounded-2xl bg-[#fffdf8] border border-stone-200 p-3 space-y-2.5">
+                  <div className="w-full aspect-[3/4] rounded-xl bg-stone-200" />
+                  <div className="h-4 w-24 rounded bg-stone-200" />
+                  <div className="h-8 w-full rounded-full bg-stone-200" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+        <>
         {/* Banner si no ha iniciado sesión */}
-        {!loading && !state.isLoggedIn && (
+        {!state.isLoggedIn && (
           <div className="mt-4 rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <p className="text-xs sm:text-sm font-semibold text-amber-950">
               {isEn
@@ -590,7 +739,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("postcardFrame", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Remove frame" : "Quitar marco"}
               </button>
@@ -622,7 +771,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
                       />
                     </div>
                     {item.minLevel > 1 && (
-                      <span className="absolute top-1.5 right-1.5 rounded-full bg-stone-900/85 text-amber-300 text-[9.5px] font-black px-2 py-0.5">
+                      <span className="absolute bottom-1.5 right-1.5 rounded-full bg-stone-900/88 text-amber-300 text-[9.5px] font-black px-2 py-0.5 shadow-sm">
                         {isEn ? `Lvl ${item.minLevel}+` : `Nvl ${item.minLevel}+`}
                       </span>
                     )}
@@ -630,7 +779,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
                   <h3 className="mt-2.5 text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
                     {isEn ? item.nameEn : item.nameEs}
                   </h3>
-                  <p className="mt-0.5 text-[10.5px] text-stone-500 leading-snug line-clamp-2">
+                  <p className="mt-1 text-[11px] text-stone-500 leading-snug">
                     {isEn ? item.descEn : item.descEs}
                   </p>
                 </div>
@@ -650,7 +799,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("albumTheme", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Classic paper" : "Papel clásico"}
               </button>
@@ -696,7 +845,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("profileTitle", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Hide title" : "Quitar título"}
               </button>
@@ -785,7 +934,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("unlockEffect", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Default" : "Normal"}
               </button>
@@ -836,7 +985,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("avatarFrame", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Remove" : "Quitar"}
               </button>
@@ -891,7 +1040,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("avatarBadge", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Remove" : "Quitar"}
               </button>
@@ -956,7 +1105,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <button
                 type="button"
                 onClick={() => handleEquip("nameStyle", null)}
-                className="text-xs font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-xs font-bold text-stone-700 cursor-pointer whitespace-nowrap"
               >
                 {isEn ? "Default color" : "Color normal"}
               </button>
@@ -1027,7 +1176,133 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
             </Link>
           </div>
         </section>
+        </>
+        )}
       </div>
+
+      {/* MODAL DE CONFIRMACIÓN DE CANJE */}
+      {confirmItem && (
+        <div
+          className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4"
+          onClick={() => {
+            if (!busyId) setConfirmItem(null);
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-[#fffdf8] border border-stone-200 p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-2xl shrink-0">
+                  {confirmItem.emoji}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                    {isEn ? "Confirm redemption" : "Confirmar canje"}
+                  </p>
+                  <h3 className="text-base font-black text-stone-900 leading-tight">
+                    {isEn ? confirmItem.nameEn : confirmItem.nameEs}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(busyId)}
+                onClick={() => setConfirmItem(null)}
+                aria-label={isEn ? "Close" : "Cerrar"}
+                className="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="mt-3 text-xs sm:text-sm text-stone-600 leading-snug">
+              {isEn ? confirmItem.descEn : confirmItem.descEs}
+            </p>
+
+            {/* Resumen del costo y saldo restante */}
+            <div className="mt-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 p-3.5 space-y-2 text-xs sm:text-sm tabular-nums">
+              <div className="flex items-center justify-between font-bold text-stone-800">
+                <span>{isEn ? "Price" : "Costo del canje"}</span>
+                <span className="inline-flex items-center gap-1.5 font-black text-amber-950">
+                  {COIN_SM_SVG}
+                  {confirmItem.price.toLocaleString("es-CR")}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-stone-600 pt-2 border-t border-amber-200/70">
+                <span>{isEn ? "Balance after" : "Saldo después del canje"}</span>
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-800">
+                  {COIN_SM_SVG}
+                  {Math.max(0, state.tikolones - confirmItem.price).toLocaleString("es-CR")}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={Boolean(busyId)}
+                onClick={() => setConfirmItem(null)}
+                className="min-h-[44px] rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm transition-colors cursor-pointer"
+              >
+                {isEn ? "Cancel" : "Cancelar"}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busyId)}
+                onClick={() => handleBuy(confirmItem)}
+                className="min-h-[44px] rounded-full bg-[#2e6f4e] hover:bg-[#23573d] active:scale-[0.98] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-60"
+              >
+                {busyId === confirmItem.id ? (
+                  <span>{isEn ? "Redeeming..." : "Canjeando..."}</span>
+                ) : (
+                  <>
+                    <span>{isEn ? "Redeem" : "Canjear"}</span>
+                    {COIN_SM_SVG}
+                    <span className="tabular-nums">{confirmItem.price.toLocaleString("es-CR")}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BANNER FLOTANTE DE ÉXITO SIEMPRE VISIBLE EN PANTALLA */}
+      {successBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-6 sm:max-w-sm z-[140] rounded-2xl bg-[#164a35] text-white border border-emerald-400/40 shadow-[0_12px_32px_rgba(12,48,34,0.45)] p-3.5 flex items-start gap-3 animate-in fade-in slide-in-from-bottom-4 duration-200"
+        >
+          <div className="w-9 h-9 rounded-xl bg-emerald-400/20 text-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-black leading-snug text-white">{successBanner.title}</p>
+            {successBanner.subtitle && (
+              <p className="text-xs text-emerald-100/90 mt-0.5 leading-snug">{successBanner.subtitle}</p>
+            )}
+            {successBanner.ctaHref && successBanner.ctaLabel && (
+              <Link
+                href={successBanner.ctaHref}
+                className="inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-xs transition-colors"
+              >
+                {successBanner.ctaLabel}
+              </Link>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessBanner(null)}
+            aria-label={isEn ? "Dismiss" : "Cerrar"}
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-emerald-100 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </main>
   );
 }

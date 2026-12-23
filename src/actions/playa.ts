@@ -80,11 +80,11 @@ function computeOfflineReward(rawGrid: any, currentVisitors: number, lastUpdated
   const avgVisitors = currentVisitors + Math.floor(offlineVisitors / 2);
   const visIncome = avgVisitors > 0 ? Math.floor(4 * Math.pow(avgVisitors, 0.56)) : 0;
   const commIncome = avgVisitors > 0 ? Math.min(commBase, Math.ceil(avgVisitors * 1.4) + 4) : Math.ceil(commBase * 0.25);
-  const perTickIncome = Math.max(4, Math.round((visIncome + commIncome) * blueFlagMult));
+  const perTickIncome = Math.max(3, Math.round((visIncome + commIncome) * blueFlagMult * 0.75));
 
-  // Escala logarítmica suave para sesiones largas (10 min -> ~60-120, 1h -> ~250-450, 8h -> ~1000-2200)
-  const effectiveChunks = Math.min(cappedMinutes, 60) * 0.45 + Math.max(0, cappedMinutes - 60) * 0.14;
-  const offlineTikolones = Math.min(3500, Math.max(45, Math.round(perTickIncome * Math.max(3, effectiveChunks * 0.32))));
+  // Escala logarítmica más moderada para offline (~40% menos que antes, tope sano de 1,800 Tikolones)
+  const effectiveChunks = Math.min(cappedMinutes, 60) * 0.42 + Math.max(0, cappedMinutes - 60) * 0.11;
+  const offlineTikolones = Math.min(1800, Math.max(30, Math.round(perTickIncome * Math.max(2.5, effectiveChunks * 0.2))));
 
   return {
     minutesAway,
