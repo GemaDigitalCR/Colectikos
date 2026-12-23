@@ -793,7 +793,7 @@ export function getPostcardFrameClass(frameId: string | null | undefined): strin
     case 'frame_magma':
       return 'ring-[3px] ring-orange-500 border-2 border-red-400 bg-gradient-to-b from-stone-900 via-stone-800 to-orange-950 shadow-[0_0_24px_rgba(249,115,22,0.55)]';
     case 'frame_golden':
-      return 'ring-[3px] ring-amber-400 border-2 border-amber-300 bg-gradient-to-b from-amber-50 via-white to-amber-50 shadow-[0_10px_28px_rgba(245,158,11,0.5)]';
+      return 'pulpe-frame-golden';
     default:
       return '';
   }

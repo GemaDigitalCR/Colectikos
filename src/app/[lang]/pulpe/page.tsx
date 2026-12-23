@@ -70,7 +70,7 @@ const COIN_SM_SVG = (
 function getFramePreviewStyle(itemId: string): string {
   const cls = getPostcardFrameClass(itemId);
   if (!cls) return "border border-stone-200";
-  return itemId === "frame_vintage" ? `${cls} p-1.5` : cls;
+  return `relative ${cls} p-1.5`;
 }
 
 export default function LaPulpePage(props: { params: Promise<{ lang: string }> }) {
@@ -118,9 +118,13 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
     (payload: { title: string; subtitle?: string; ctaHref?: string; ctaLabel?: string }) => {
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
       setSuccessBanner(payload);
-      bannerTimerRef.current = setTimeout(() => {
-        setSuccessBanner(null);
-      }, 6000);
+      // Si tiene botón de acción (ej. "Ver mi álbum →" o "Ir a jugar →"), se queda abierto
+      // hasta que el usuario lo toque o lo cierre; si es aviso simple, se cierra a los 4.5s.
+      if (!payload.ctaHref) {
+        bannerTimerRef.current = setTimeout(() => {
+          setSuccessBanner(null);
+        }, 4500);
+      }
     },
     []
   );
@@ -302,8 +306,6 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               : "Ver mi álbum →"
             : undefined,
         });
-
-        sonnerToast.success(`${item.emoji} ${title}`, { description: subtitle });
       } else {
         setConfirmItem(null);
         sonnerToast.error(res.error || (isEn ? "Could not complete purchase." : "No se pudo completar el canje."));
@@ -330,7 +332,6 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
           ? "Reset to default style."
           : "Vuelto al estilo clásico.";
         showSuccessBanner({ title: msg });
-        sonnerToast.success(msg);
       }
     } catch {
       sonnerToast.error(isEn ? "Could not update." : "No se pudo equipar.");
@@ -611,7 +612,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
               <img
                 src={featuredItem.previewImage}
                 alt={isEn ? featuredItem.nameEn : featuredItem.nameEs}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover rounded-lg"
               />
             </div>
             <div className="flex-1 text-center sm:text-left">
@@ -767,7 +768,7 @@ export default function LaPulpePage(props: { params: Promise<{ lang: string }> }
                       <img
                         src={item.previewImage}
                         alt={isEn ? item.nameEn : item.nameEs}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover rounded-md"
                       />
                     </div>
                     {item.minLevel > 1 && (

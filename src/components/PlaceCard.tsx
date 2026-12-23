@@ -248,14 +248,35 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
     </div>
   );
 
+  const isDarkPulpeFrame = isCompleted && pulpeFrameId === 'frame_magma';
+  const isGoldenPulpeFrame = isCompleted && pulpeFrameId === 'frame_golden';
+
   const communityRatingBlock = (
     <div className="pt-1.5 sm:pt-2 pb-0.5 px-0.5 sm:px-1 flex justify-between items-center w-full mt-0.5 overflow-hidden gap-1">
-      <span className="text-[7.5px] sm:text-[9px] font-extrabold uppercase tracking-widest text-stone-400 truncate">
+      <span
+        className={`text-[7.5px] sm:text-[9px] font-extrabold uppercase tracking-widest truncate ${
+          isGoldenPulpeFrame
+            ? 'text-amber-950/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]'
+            : isDarkPulpeFrame
+            ? 'text-amber-200/90'
+            : 'text-stone-400'
+        }`}
+      >
         {dict?.placeCard?.community_rating || 'Comunidad:'}
       </span>
 
-      <div className="flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200 shadow-inner shrink-0 whitespace-nowrap">
-        <span className="text-[10px] sm:text-[11px] font-bold text-stone-600">
+      <div
+        className={`flex items-center gap-1 px-2 py-0.5 rounded-full border shadow-inner shrink-0 whitespace-nowrap ${
+          isGoldenPulpeFrame
+            ? 'bg-amber-950/85 border-amber-200/60'
+            : 'bg-stone-100 border-stone-200'
+        }`}
+      >
+        <span
+          className={`text-[10px] sm:text-[11px] font-bold ${
+            isGoldenPulpeFrame ? 'text-amber-100' : 'text-stone-600'
+          }`}
+        >
           {communityRating === null ? '--' : communityRating.toFixed(1)}
         </span>
         <PawPrint size={10} className="text-emerald-500 fill-emerald-500 shrink-0" />
@@ -266,7 +287,13 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
   const polaroidHeaderBlock = isPhotoAlbum && hasCommunityPhoto ? (
     <div className="pt-0.5 pb-1 sm:pb-1.5 px-1 text-center">
       <p
-        className="text-[11px] sm:text-sm font-black tracking-tight text-stone-800 truncate leading-tight"
+        className={`text-[11px] sm:text-sm font-black tracking-tight truncate leading-tight ${
+          isGoldenPulpeFrame
+            ? 'text-amber-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]'
+            : isDarkPulpeFrame
+            ? 'text-amber-100'
+            : 'text-stone-800'
+        }`}
         title={nameToUse}
       >
         {polaroidShortTitle}
@@ -277,17 +304,33 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
   const polaroidFooterBlock = (
     <div className="pt-1.5 sm:pt-2 pb-0.5 px-0.5 sm:px-1 flex justify-between items-center w-full mt-0.5 overflow-hidden gap-1">
       <div className="flex items-center gap-1 min-w-0">
-        <Camera size={11} className="text-emerald-600 shrink-0" />
+        <Camera size={11} className={isGoldenPulpeFrame ? 'text-amber-950 shrink-0' : 'text-emerald-600 shrink-0'} />
         <span
-          className="text-[9px] sm:text-[11px] font-extrabold text-stone-700 truncate tracking-tight"
+          className={`text-[9px] sm:text-[11px] font-extrabold truncate tracking-tight ${
+            isGoldenPulpeFrame
+              ? 'text-amber-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]'
+              : isDarkPulpeFrame
+              ? 'text-amber-100'
+              : 'text-stone-700'
+          }`}
           title={`@${lugar.communityPhotoAuthor}`}
         >
           @{lugar.communityPhotoAuthor}
         </span>
       </div>
 
-      <div className="flex items-center gap-1 bg-stone-100 px-1.5 sm:px-2 py-0.5 rounded-full border border-stone-200 shadow-inner shrink-0 whitespace-nowrap">
-        <span className="text-[9.5px] sm:text-[11px] font-bold text-stone-600">
+      <div
+        className={`flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full border shadow-inner shrink-0 whitespace-nowrap ${
+          isGoldenPulpeFrame
+            ? 'bg-amber-950/85 border-amber-200/60'
+            : 'bg-stone-100 border-stone-200'
+        }`}
+      >
+        <span
+          className={`text-[9.5px] sm:text-[11px] font-bold ${
+            isGoldenPulpeFrame ? 'text-amber-100' : 'text-stone-600'
+          }`}
+        >
           {communityRating === null ? '--' : communityRating.toFixed(1)}
         </span>
         <PawPrint size={9.5} className="text-emerald-500 fill-emerald-500 shrink-0" />
@@ -374,7 +417,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
       <div 
         ref={cardRef} 
         id={`lugar-${lugar.id}`} 
-        className={`bg-white p-1.5 sm:p-2.5 pb-1 sm:pb-2 rounded-sm shadow-lg border-2 ${borderClass} ${pulpeFrameClass} flex flex-col group transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl relative ${rotationClass} hover:rotate-0 hover:scale-105 hover:z-10 cursor-pointer`}
+        className={`${pulpeFrameClass ? pulpeFrameClass : `bg-white border-2 ${borderClass}`} p-1.5 sm:p-2.5 pb-1 sm:pb-2 rounded-sm shadow-lg flex flex-col group transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl relative ${rotationClass} hover:rotate-0 hover:scale-105 hover:z-10 cursor-pointer`}
         onClick={() => setIsMobileExpanded(!isMobileExpanded)}
       >
         
@@ -433,7 +476,9 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
         {polaroidHeaderBlock}
 
         <div 
-          className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100 border-2 border-stone-100 flex flex-col shrink-0"
+          className={`relative aspect-[3/4] w-full overflow-hidden bg-stone-100 flex flex-col shrink-0 ${
+            isGoldenPulpeFrame ? 'border border-amber-200/80 shadow-inner' : 'border-2 border-stone-100'
+          }`}
         >
           
           <Image 
