@@ -4,6 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { getGlobalXPRanking, getPostalesRanking, getStreakRanking, UserRankingEntry } from '../actions/rankings';
 import { Medal, Flame, Search, ChevronDown, Award, Calendar, Trophy, MapPin, Sparkles } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
+import {
+  PublicCosmetics,
+  getAvatarFrameRingClass,
+  getAvatarBadgeEmoji,
+  getNameStyleClass,
+  getPulpeTitleLabel,
+} from '../data/pulpeCatalog';
 
 const PROVINCIAS = ['Todas', 'San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón'];
 
@@ -99,15 +106,34 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
     fetchData();
   }, [activeTab, timeframe, provincia, categoria, currentUserId]);
 
-  const renderAvatar = (url: string | null, sizeClass: string, isFounder?: boolean) => {
+  const renderAvatar = (
+    url: string | null,
+    sizeClass: string,
+    isFounder?: boolean,
+    cosmetics?: PublicCosmetics,
+    largeBadge = false
+  ) => {
+    const customRing = getAvatarFrameRingClass(cosmetics?.avatarFrame);
+    const badgeEmoji = getAvatarBadgeEmoji(cosmetics?.avatarBadge);
+    const ringClass = customRing || (isFounder ? 'ring-2 ring-amber-400' : '');
+
     return (
       <div className="relative inline-block">
         {url ? (
-          <img src={url} alt="Avatar" className={`${sizeClass} rounded-full object-cover shadow-inner ${isFounder ? 'ring-2 ring-amber-400' : ''}`} />
+          <img src={url} alt="Avatar" className={`${sizeClass} rounded-full object-cover shadow-inner ${ringClass}`} />
         ) : (
-          <div className={`${sizeClass} rounded-full bg-stone-200 flex items-center justify-center shadow-inner ${isFounder ? 'ring-2 ring-amber-400' : ''}`}>
+          <div className={`${sizeClass} rounded-full bg-stone-200 flex items-center justify-center shadow-inner ${ringClass}`}>
             <span className="text-stone-400 font-bold">?</span>
           </div>
+        )}
+        {badgeEmoji && (
+          <span
+            className={`pointer-events-none absolute -rotate-12 drop-shadow-md leading-none z-20 ${
+              largeBadge ? '-top-3 -left-2.5 text-2xl md:text-[26px]' : '-top-2 -left-2 text-base'
+            }`}
+          >
+            {badgeEmoji}
+          </span>
         )}
         {isFounder && (
           <div 
@@ -349,11 +375,16 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
               {top10[1] && (
                 <div className="flex flex-col items-center order-1 w-1/3 max-w-[130px]">
                   <div className="relative mb-2">
-                    {renderAvatar(top10[1].avatarUrl, "w-16 h-16 md:w-20 md:h-20 border-4 border-slate-300 shadow-md", top10[1].isFounder)}
+                    {renderAvatar(top10[1].avatarUrl, "w-16 h-16 md:w-20 md:h-20 border-4 border-slate-300 shadow-md", top10[1].isFounder, top10[1].cosmetics, true)}
                     <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-slate-400 text-white text-xs font-black w-6 h-6 rounded-full flex items-center justify-center border-2 border-white">2</div>
                   </div>
                   <div className="text-center w-full">
-                    <p className="font-bold text-stone-800 truncate w-full text-sm">{top10[1].username}</p>
+                    <p className={`font-bold truncate w-full text-sm ${getNameStyleClass(top10[1].cosmetics?.nameStyle) || 'text-stone-800'}`}>{top10[1].username}</p>
+                    {getPulpeTitleLabel(top10[1].cosmetics?.profileTitle, isEn) && (
+                      <p className="text-[9.5px] font-black uppercase tracking-tight text-emerald-700 truncate w-full">
+                        {getPulpeTitleLabel(top10[1].cosmetics?.profileTitle, isEn)}
+                      </p>
+                    )}
                     <div className="flex items-center justify-center gap-1 mt-0.5">
                       <span className="text-[11px] text-stone-500 font-medium">Lvl {top10[1].level}</span>
                       {top10[1].isFounder && (
@@ -375,7 +406,7 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
                     <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-yellow-500">
                       <Medal size={32} fill="currentColor" />
                     </div>
-                    {renderAvatar(top10[0].avatarUrl, "w-20 h-20 md:w-24 md:h-24 border-4 border-yellow-400 shadow-xl", top10[0].isFounder)}
+                    {renderAvatar(top10[0].avatarUrl, "w-20 h-20 md:w-24 md:h-24 border-4 border-yellow-400 shadow-xl", top10[0].isFounder, top10[0].cosmetics, true)}
                     <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-yellow-500 text-white text-xs font-black w-7 h-7 rounded-full flex items-center justify-center border-2 border-white shadow-md">1</div>
                     {top10[0].currentStreak > 0 && (
                       <div className="absolute -right-2 top-0 bg-white rounded-full p-1 shadow flex items-center text-xs font-black text-orange-500">
@@ -384,7 +415,12 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
                     )}
                   </div>
                   <div className="text-center w-full">
-                    <p className="font-black text-stone-900 truncate w-full text-base">{top10[0].username}</p>
+                    <p className={`font-black truncate w-full text-base ${getNameStyleClass(top10[0].cosmetics?.nameStyle) || 'text-stone-900'}`}>{top10[0].username}</p>
+                    {getPulpeTitleLabel(top10[0].cosmetics?.profileTitle, isEn) && (
+                      <p className="text-[10px] font-black uppercase tracking-tight text-amber-700 truncate w-full">
+                        {getPulpeTitleLabel(top10[0].cosmetics?.profileTitle, isEn)}
+                      </p>
+                    )}
                     <div className="flex items-center justify-center gap-1 mt-0.5">
                       <span className="text-xs text-stone-500 font-bold">Lvl {top10[0].level}</span>
                       {top10[0].isFounder && (
@@ -403,11 +439,16 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
               {top10[2] && (
                 <div className="flex flex-col items-center order-3 w-1/3 max-w-[130px]">
                   <div className="relative mb-2">
-                    {renderAvatar(top10[2].avatarUrl, "w-16 h-16 md:w-20 md:h-20 border-4 border-amber-600 shadow-md", top10[2].isFounder)}
+                    {renderAvatar(top10[2].avatarUrl, "w-16 h-16 md:w-20 md:h-20 border-4 border-amber-600 shadow-md", top10[2].isFounder, top10[2].cosmetics, true)}
                     <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-amber-600 text-white text-xs font-black w-6 h-6 rounded-full flex items-center justify-center border-2 border-white">3</div>
                   </div>
                   <div className="text-center w-full">
-                    <p className="font-bold text-stone-800 truncate w-full text-sm">{top10[2].username}</p>
+                    <p className={`font-bold truncate w-full text-sm ${getNameStyleClass(top10[2].cosmetics?.nameStyle) || 'text-stone-800'}`}>{top10[2].username}</p>
+                    {getPulpeTitleLabel(top10[2].cosmetics?.profileTitle, isEn) && (
+                      <p className="text-[9.5px] font-black uppercase tracking-tight text-emerald-700 truncate w-full">
+                        {getPulpeTitleLabel(top10[2].cosmetics?.profileTitle, isEn)}
+                      </p>
+                    )}
                     <div className="flex items-center justify-center gap-1 mt-0.5">
                       <span className="text-[11px] text-stone-500 font-medium">Lvl {top10[2].level}</span>
                       {top10[2].isFounder && (
@@ -438,11 +479,11 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
                     #{user.rank}
                   </div>
                   <div className="relative mr-3.5">
-                    {renderAvatar(user.avatarUrl, "w-10 h-10", user.isFounder)}
+                    {renderAvatar(user.avatarUrl, "w-10 h-10", user.isFounder, user.cosmetics)}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-bold text-stone-800 truncate text-sm">{user.username}</p>
+                      <p className={`font-bold truncate text-sm ${getNameStyleClass(user.cosmetics?.nameStyle) || 'text-stone-800'}`}>{user.username}</p>
                       {user.isFounder && (
                         <span className="inline-flex items-center gap-0.5 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shadow-2xs">
                           ⭐ {isEn ? "Founder" : "Fundador"}
@@ -454,7 +495,14 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-stone-400 font-medium mt-0.5">Lvl {user.level}</p>
+                    <p className="text-xs text-stone-400 font-medium mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      {getPulpeTitleLabel(user.cosmetics?.profileTitle, isEn) && (
+                        <span className="text-[10.5px] font-extrabold uppercase tracking-tight text-emerald-700">
+                          {getPulpeTitleLabel(user.cosmetics?.profileTitle, isEn)} ·
+                        </span>
+                      )}
+                      <span>Lvl {user.level}</span>
+                    </p>
                   </div>
                   <div className="text-right ml-2">
                     <p className="font-black text-emerald-700 text-base md:text-lg flex items-center justify-end gap-1">
@@ -479,7 +527,7 @@ export default function RankingsView({ isEn }: { isEn: boolean }) {
               
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="font-black text-stone-900 truncate text-sm md:text-base">
+                  <p className={`font-black truncate text-sm md:text-base ${getNameStyleClass(currentUserRank.cosmetics?.nameStyle) || 'text-stone-900'}`}>
                     {currentUserRank.username || (isEn ? "You" : "Tú")}
                   </p>
                   {currentUserRank.isFounder && (

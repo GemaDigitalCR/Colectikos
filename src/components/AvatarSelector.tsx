@@ -10,7 +10,10 @@ const AVATARS = [
   { id: '06', src: '/images/Avatars/Avatar06-perezoso-surf.png', alt: 'Perezoso Surf' },
   { id: '07', src: '/images/Avatars/Avatar07-tico100.png', alt: 'Tico' },
   { id: '08', src: '/images/Avatars/Avatar08-tica100.png', alt: 'Tica' },
-  { id: '09', src: '/images/Avatars/Avatar09-rana-ojos-rojos.png', alt: 'Rana de Ojos Rojos' }
+  { id: '09', src: '/images/Avatars/Avatar09-rana-ojos-rojos.png', alt: 'Rana de Ojos Rojos' },
+  { id: '10', src: '/images/Avatars/Avatar10-mariposa-morpho.png', alt: 'Mariposa Morpho' },
+  { id: '11', src: '/images/Avatars/Avatar11-desayuno-tipico.png', alt: 'Desayuno Típico' },
+  { id: '12', src: '/images/Avatars/Avatar12-taza-cafe.png', alt: 'Taza de Café' }
 ];
 
 interface AvatarSelectorProps {

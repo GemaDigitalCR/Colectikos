@@ -51,7 +51,58 @@ export default function Home() {
   
   const galleryRef = useRef<HTMLElement>(null);
 
-  const { completedPlaces, handleCheckIn, bucketList } = useProgress();
+  const { completedPlaces, handleCheckIn, bucketList, equippedCosmetics } = useProgress();
+  const activeAlbumTheme = equippedCosmetics?.albumTheme || null;
+  const isDarkAlbumTheme =
+    activeAlbumTheme === 'theme_monteverde' || activeAlbumTheme === 'theme_chirripo';
+
+  const albumBackgroundStyle: React.CSSProperties =
+    activeAlbumTheme === 'theme_monteverde'
+      ? {
+          backgroundImage:
+            'linear-gradient(165deg, rgba(12, 46, 35, 0.93) 0%, rgba(23, 74, 56, 0.88) 48%, rgba(16, 52, 42, 0.94) 100%), url("/images/Imagenes_Pagina/fondo_pagina.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        }
+      : activeAlbumTheme === 'theme_guanacaste'
+      ? {
+          backgroundImage:
+            'linear-gradient(165deg, rgba(255, 237, 213, 0.88) 0%, rgba(253, 186, 116, 0.78) 45%, rgba(251, 146, 60, 0.72) 78%, rgba(244, 114, 182, 0.55) 100%), url("/images/Imagenes_Pagina/fondo_pagina.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        }
+      : activeAlbumTheme === 'theme_caribe'
+      ? {
+          backgroundImage:
+            'linear-gradient(165deg, rgba(207, 250, 254, 0.88) 0%, rgba(153, 246, 228, 0.78) 48%, rgba(125, 211, 252, 0.76) 100%), url("/images/Imagenes_Pagina/fondo_pagina.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        }
+      : activeAlbumTheme === 'theme_orquidea'
+      ? {
+          backgroundImage:
+            'linear-gradient(165deg, rgba(245, 208, 254, 0.82) 0%, rgba(233, 213, 255, 0.82) 48%, rgba(251, 207, 232, 0.78) 100%), url("/images/Imagenes_Pagina/fondo_pagina.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        }
+      : activeAlbumTheme === 'theme_chirripo'
+      ? {
+          backgroundImage:
+            'linear-gradient(165deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 27, 75, 0.90) 52%, rgba(49, 46, 129, 0.92) 100%), url("/images/Imagenes_Pagina/fondo_pagina.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        }
+      : {
+          backgroundImage: 'url("/images/Imagenes_Pagina/fondo_pagina.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        };
   const dict = useDictionary();
   const dbLugares = useLugaresData();
   const lang = dict?.lang || 'es';
@@ -176,13 +227,8 @@ export default function Home() {
     <>
       
       <main 
-        className="flex-1 w-full relative min-h-screen"
-        style={{
-          backgroundImage: 'url("/images/Imagenes_Pagina/fondo_pagina.png")',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundAttachment: 'fixed'
-        }}
+        className="flex-1 w-full relative min-h-screen transition-colors duration-500"
+        style={albumBackgroundStyle}
       >
         <Hero 
           completedCount={baseCompletedCount} 
@@ -206,7 +252,7 @@ export default function Home() {
         <div id="seccion-logros" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 md:mt-4 mb-4 scroll-mt-32 space-y-3">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-2xl md:text-3xl font-extrabold text-stone-900 tracking-tight">
+              <h2 className={`text-2xl md:text-3xl font-extrabold tracking-tight ${isDarkAlbumTheme ? 'text-emerald-50 drop-shadow-sm' : 'text-stone-900'}`}>
                 {albumMode === 'photos'
                   ? (dict?.communityPage?.title || (lang === 'en' ? 'Community Album' : 'Álbum de la Comunidad'))
                   : (dict?.home?.yourStickers || 'Tus Postales')}

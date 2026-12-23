@@ -4,6 +4,7 @@ import prisma from '../lib/prisma';
 import { mockLugares } from '../data/mockData';
 import { ensureDbUser } from './gamification';
 import { getCRStartOfDayUTC } from '../lib/dateUtils';
+import { hasExtraGameTurnToday } from './pulpe';
 
 export interface GameWordPlace {
   id: string;
@@ -271,25 +272,30 @@ export async function getSopitikaDailyStatus({
 
     const startOfCRDay = getCRStartOfDayUTC();
 
-    const todayLogs = await prisma.userActionLog.findMany({
-      where: {
-        userId: dbUser.id,
-        actionType: 'SOPITIKA_GAME',
-        createdAt: { gte: startOfCRDay }
-      },
-      select: { xpAwarded: true }
-    });
+    const [todayLogs, hasExtraTurn] = await Promise.all([
+      prisma.userActionLog.findMany({
+        where: {
+          userId: dbUser.id,
+          actionType: 'SOPITIKA_GAME',
+          createdAt: { gte: startOfCRDay }
+        },
+        select: { xpAwarded: true }
+      }),
+      hasExtraGameTurnToday(dbUser.id, 'sopitika')
+    ]);
 
+    const effectiveMaxGames = MAX_DAILY_GAMES + (hasExtraTurn ? 1 : 0);
+    const effectiveMaxXp = MAX_DAILY_XP + (hasExtraTurn ? 50 : 0);
     const gamesPlayedToday = todayLogs.length;
     const todayEarnedXp = todayLogs.reduce((sum, log) => sum + (log.xpAwarded || 0), 0);
-    const gamesRemaining = Math.max(0, MAX_DAILY_GAMES - gamesPlayedToday);
+    const gamesRemaining = Math.max(0, effectiveMaxGames - gamesPlayedToday);
 
     return {
       gamesPlayedToday,
       gamesRemaining,
       todayEarnedXp,
-      maxDailyGames: MAX_DAILY_GAMES,
-      maxDailyXp: MAX_DAILY_XP,
+      maxDailyGames: effectiveMaxGames,
+      maxDailyXp: effectiveMaxXp,
       canPlay: gamesRemaining > 0,
     };
   } catch (error) {
@@ -375,20 +381,24 @@ export async function awardSopitikaXP({
     const userId = dbUser.id;
     const startOfCRDay = getCRStartOfDayUTC();
 
-    const todayLogs = await prisma.userActionLog.findMany({
-      where: {
-        userId,
-        actionType: 'SOPITIKA_GAME',
-        createdAt: { gte: startOfCRDay }
-      },
-      select: { xpAwarded: true }
-    });
+    const [todayLogs, hasExtraTurn] = await Promise.all([
+      prisma.userActionLog.findMany({
+        where: {
+          userId,
+          actionType: 'SOPITIKA_GAME',
+          createdAt: { gte: startOfCRDay }
+        },
+        select: { xpAwarded: true }
+      }),
+      hasExtraGameTurnToday(userId, 'sopitika')
+    ]);
 
+    const effectiveMaxGames = MAX_DAILY_GAMES + (hasExtraTurn ? 1 : 0);
+    const effectiveMaxXp = MAX_DAILY_XP + (hasExtraTurn ? 50 : 0);
     const gamesPlayedToday = todayLogs.length;
     const todayEarnedXp = todayLogs.reduce((sum, log) => sum + (log.xpAwarded || 0), 0);
 
-    // Máximo 2 partidas al día
-    if (gamesPlayedToday >= MAX_DAILY_GAMES) {
+    if (gamesPlayedToday >= effectiveMaxGames) {
       return {
         success: false,
         baseXp,
@@ -399,18 +409,17 @@ export async function awardSopitikaXP({
         gamesPlayedToday,
         gamesRemaining: 0,
         todayEarnedXp,
-        maxDailyGames: MAX_DAILY_GAMES,
-        maxDailyXp: MAX_DAILY_XP,
-        error: 'Límite alcanzado: Ya jugaste tus 2 partidas de hoy.',
+        maxDailyGames: effectiveMaxGames,
+        maxDailyXp: effectiveMaxXp,
+        error: 'Límite alcanzado: Ya jugaste tus partidas de hoy.',
       };
     }
 
-    // Respetar tope de 100 XP diarios
-    const remainingXpQuota = Math.max(0, MAX_DAILY_XP - todayEarnedXp);
+    const remainingXpQuota = Math.max(0, effectiveMaxXp - todayEarnedXp);
     const xpAwarded = Math.min(baseXp, remainingXpQuota);
 
     const newGamesPlayed = gamesPlayedToday + 1;
-    const newGamesRemaining = Math.max(0, MAX_DAILY_GAMES - newGamesPlayed);
+    const newGamesRemaining = Math.max(0, effectiveMaxGames - newGamesPlayed);
     const limitReached = newGamesRemaining === 0;
 
     const newTotalXp = dbUser.xp + xpAwarded;
@@ -445,8 +454,8 @@ export async function awardSopitikaXP({
       gamesPlayedToday: newGamesPlayed,
       gamesRemaining: newGamesRemaining,
       todayEarnedXp: todayEarnedXp + xpAwarded,
-      maxDailyGames: MAX_DAILY_GAMES,
-      maxDailyXp: MAX_DAILY_XP,
+      maxDailyGames: effectiveMaxGames,
+      maxDailyXp: effectiveMaxXp,
     };
   } catch (error: any) {
     console.error("Error en awardSopitikaXP:", error);

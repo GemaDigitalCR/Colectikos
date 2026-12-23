@@ -3,6 +3,7 @@
 import prisma from '../lib/prisma';
 import { ensureDbUser } from './gamification';
 import { getCRStartOfDayUTC } from '../lib/dateUtils';
+import { hasExtraGameTurnToday } from './pulpe';
 
 const MAX_DAILY_GAMES = 3;
 const MAX_DAILY_XP = 90;
@@ -47,29 +48,33 @@ export async function getCrucetikasDailyStatus(
     const userId = dbUser.id;
     const startOfCRDay = getCRStartOfDayUTC();
 
-    // Solo contabilizamos partidas donde REALMENTE se ganó XP hoy
-    const todayLogs = await prisma.userActionLog.findMany({
-      where: {
-        userId,
-        actionType: 'CRUCETIKAS_GAME',
-        createdAt: { gte: startOfCRDay },
-        xpAwarded: { gt: 0 }
-      },
-      select: { xpAwarded: true }
-    });
+    const [todayLogs, hasExtraTurn] = await Promise.all([
+      prisma.userActionLog.findMany({
+        where: {
+          userId,
+          actionType: 'CRUCETIKAS_GAME',
+          createdAt: { gte: startOfCRDay },
+          xpAwarded: { gt: 0 }
+        },
+        select: { xpAwarded: true }
+      }),
+      hasExtraGameTurnToday(userId, 'crucetikas')
+    ]);
 
+    const effectiveMaxGames = MAX_DAILY_GAMES + (hasExtraTurn ? 1 : 0);
+    const effectiveMaxXp = MAX_DAILY_XP + (hasExtraTurn ? 30 : 0);
     const gamesPlayedToday = todayLogs.length;
     const todayEarnedXp = todayLogs.reduce((sum, log) => sum + (log.xpAwarded || 0), 0);
-    const gamesRemaining = Math.max(0, MAX_DAILY_GAMES - gamesPlayedToday);
-    const limitReached = gamesRemaining === 0 || todayEarnedXp >= MAX_DAILY_XP;
+    const gamesRemaining = Math.max(0, effectiveMaxGames - gamesPlayedToday);
+    const limitReached = gamesRemaining === 0 || todayEarnedXp >= effectiveMaxXp;
 
     return {
       isLoggedIn: true,
       gamesPlayedToday,
       gamesRemaining,
       todayEarnedXp,
-      maxDailyGames: MAX_DAILY_GAMES,
-      maxDailyXp: MAX_DAILY_XP,
+      maxDailyGames: effectiveMaxGames,
+      maxDailyXp: effectiveMaxXp,
       limitReached,
       userXp: dbUser.xp,
       userLevel: dbUser.level,
@@ -141,22 +146,27 @@ export async function awardCrucetikasXp({
     const userId = dbUser.id;
     const startOfCRDay = getCRStartOfDayUTC();
 
-    const todayLogs = await prisma.userActionLog.findMany({
-      where: {
-        userId,
-        actionType: 'CRUCETIKAS_GAME',
-        createdAt: { gte: startOfCRDay },
-        xpAwarded: { gt: 0 }
-      },
-      select: { xpAwarded: true }
-    });
+    const [todayLogs, hasExtraTurn] = await Promise.all([
+      prisma.userActionLog.findMany({
+        where: {
+          userId,
+          actionType: 'CRUCETIKAS_GAME',
+          createdAt: { gte: startOfCRDay },
+          xpAwarded: { gt: 0 }
+        },
+        select: { xpAwarded: true }
+      }),
+      hasExtraGameTurnToday(userId, 'crucetikas')
+    ]);
 
+    const effectiveMaxGames = MAX_DAILY_GAMES + (hasExtraTurn ? 1 : 0);
+    const effectiveMaxXp = MAX_DAILY_XP + (hasExtraTurn ? 30 : 0);
     const gamesPlayedToday = todayLogs.length;
     const todayEarnedXp = todayLogs.reduce((sum, log) => sum + (log.xpAwarded || 0), 0);
-    const gamesRemaining = Math.max(0, MAX_DAILY_GAMES - gamesPlayedToday);
+    const gamesRemaining = Math.max(0, effectiveMaxGames - gamesPlayedToday);
 
-    // Límite diario de 3 partidas con recompensa alcanzado
-    if (gamesPlayedToday >= MAX_DAILY_GAMES || todayEarnedXp >= MAX_DAILY_XP) {
+    // Límite diario de partidas con recompensa alcanzado (incluye +1 turno extra de La Pulpe si aplica)
+    if (gamesPlayedToday >= effectiveMaxGames || todayEarnedXp >= effectiveMaxXp) {
       return {
         success: false,
         baseXp,
@@ -167,8 +177,8 @@ export async function awardCrucetikasXp({
         gamesPlayedToday,
         gamesRemaining: 0,
         todayEarnedXp,
-        maxDailyGames: MAX_DAILY_GAMES,
-        maxDailyXp: MAX_DAILY_XP,
+        maxDailyGames: effectiveMaxGames,
+        maxDailyXp: effectiveMaxXp,
         error: 'Límite diario alcanzado: Ya jugaste tus partidas remuneradas de hoy.',
       };
     }
@@ -186,18 +196,18 @@ export async function awardCrucetikasXp({
         gamesPlayedToday,
         gamesRemaining,
         todayEarnedXp,
-        maxDailyGames: MAX_DAILY_GAMES,
-        maxDailyXp: MAX_DAILY_XP,
+        maxDailyGames: effectiveMaxGames,
+        maxDailyXp: effectiveMaxXp,
         retryWithoutPenalty: true,
       };
     }
 
-    const remainingXpQuota = Math.max(0, MAX_DAILY_XP - todayEarnedXp);
+    const remainingXpQuota = Math.max(0, effectiveMaxXp - todayEarnedXp);
     const xpAwarded = Math.min(baseXp, remainingXpQuota);
 
     const newGamesPlayed = gamesPlayedToday + 1;
-    const newGamesRemaining = Math.max(0, MAX_DAILY_GAMES - newGamesPlayed);
-    const limitReached = newGamesRemaining === 0 || (todayEarnedXp + xpAwarded) >= MAX_DAILY_XP;
+    const newGamesRemaining = Math.max(0, effectiveMaxGames - newGamesPlayed);
+    const limitReached = newGamesRemaining === 0 || (todayEarnedXp + xpAwarded) >= effectiveMaxXp;
 
     const newTotalXp = dbUser.xp + xpAwarded;
     const newLevel = Math.max(1, Math.floor(newTotalXp / 100) + 1);
@@ -230,8 +240,8 @@ export async function awardCrucetikasXp({
       gamesPlayedToday: newGamesPlayed,
       gamesRemaining: newGamesRemaining,
       todayEarnedXp: todayEarnedXp + xpAwarded,
-      maxDailyGames: MAX_DAILY_GAMES,
-      maxDailyXp: MAX_DAILY_XP,
+      maxDailyGames: effectiveMaxGames,
+      maxDailyXp: effectiveMaxXp,
     };
   } catch (error) {
     console.error("Error premiando XP en Crucetikas:", error);

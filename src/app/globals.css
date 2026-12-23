@@ -52,3 +52,38 @@ body {
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+
+/* Temas del Álbum equipables desde La Pulpe */
+html[data-album-theme="theme_monteverde"] body {
+  background: linear-gradient(180deg, #dfeee6 0%, #c8e1d4 55%, #d6e7dd 100%) !important;
+}
+html[data-album-theme="theme_guanacaste"] body {
+  background: linear-gradient(180deg, #fbe8d8 0%, #f6d5bc 55%, #f9e6d2 100%) !important;
+}
+html[data-album-theme="theme_caribe"] body {
+  background: linear-gradient(180deg, #dcf1f4 0%, #c1e4ea 55%, #d4edf0 100%) !important;
+}
+html[data-album-theme="theme_orquidea"] body {
+  background: linear-gradient(180deg, #f3e8ff 0%, #fae8ff 55%, #fce7f3 100%) !important;
+}
+html[data-album-theme="theme_chirripo"] body {
+  background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%) !important;
+}
+
+/* Estilo de nombre VIP Tricolor Tico (azul, blanco y rojo nítido sobre fondos claros y oscuros) */
+.pulpe-name-tricolor {
+  background-image: linear-gradient(
+    90deg,
+    #002b7f 0%,
+    #002b7f 27%,
+    #ffffff 42%,
+    #ffffff 58%,
+    #ce1126 73%,
+    #ce1126 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.45px rgba(15, 23, 42, 0.55);
+  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.25));
+}

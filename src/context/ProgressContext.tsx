@@ -17,6 +17,7 @@ import { useUser } from '@clerk/nextjs';
 import { updateUserProgressNote, getUserProgress, removeUserProgress, updateUserBucketList, updateUserProgressMode } from '../actions/progress';
 import { getUserProfile } from '../actions/user';
 import { isSameCRDay } from '../lib/dateUtils';
+import { EquippedCosmetics, EMPTY_EQUIPPED } from '../data/pulpeCatalog';
 interface ProgressContextType {
   completedPlaces: string[];
   placeDetails: Record<string, { date: string; note: string; isPublic?: boolean }>;
@@ -33,6 +34,11 @@ interface ProgressContextType {
   level: number;
   currentStreak: number;
   estampillas: number;
+  tikolones: number;
+  equippedCosmetics: EquippedCosmetics;
+  streakShields: number;
+  setTikolonesLocal?: (val: number) => void;
+  setEquippedCosmeticsLocal?: (val: EquippedCosmetics) => void;
   hasReceivedBonusToday: boolean;
   hasRefundedTicketToday: boolean;
   handleRate: (id: string, score: number) => Promise<void>;
@@ -67,6 +73,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [level, setLevel] = useState(1);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [estampillas, setEstampillas] = useState(3);
+  const [tikolones, setTikolones] = useState(500);
+  const [equippedCosmetics, setEquippedCosmetics] = useState<EquippedCosmetics>({ ...EMPTY_EQUIPPED });
+  const [streakShields, setStreakShields] = useState(0);
+  const [unlockFxActive, setUnlockFxActive] = useState<string | null>(null);
   const [hasReceivedBonusToday, setHasReceivedBonusToday] = useState(false);
   const [hasRefundedTicketToday, setHasRefundedTicketToday] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -103,6 +113,15 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         setXp(gamificationData.xp);
         setLevel(gamificationData.level);
         setEstampillas(gamificationData.estampillas);
+        if (typeof (gamificationData as any).tikolones === 'number') {
+          setTikolones((gamificationData as any).tikolones);
+        }
+        if ((gamificationData as any).equippedCosmetics) {
+          setEquippedCosmetics((gamificationData as any).equippedCosmetics);
+        }
+        if (typeof (gamificationData as any).streakShields === 'number') {
+          setStreakShields((gamificationData as any).streakShields);
+        }
         try {
           localStorage.setItem('colectikos_user_xp', String(gamificationData.xp));
           localStorage.setItem('colectikos_user_level', String(gamificationData.level));
@@ -112,6 +131,16 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       console.warn("Error refreshing gamification data:", e);
     }
   }, [user]);
+
+  // Aplicar el Tema de Álbum equipado desde La Pulpe en el documento raíz
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (equippedCosmetics?.albumTheme && !pathname?.includes('/community/playa')) {
+      document.documentElement.dataset.albumTheme = equippedCosmetics.albumTheme;
+    } else {
+      delete document.documentElement.dataset.albumTheme;
+    }
+  }, [equippedCosmetics?.albumTheme, pathname]);
 
   // Al navegar entre páginas o al volver al foco de la pestaña, refrescar gamificación desde la BD
   useEffect(() => {
@@ -477,10 +506,17 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
                 setLevel(loginRes.newLevel);
               }
               
-              sonnerToast.success(`¡Bienvenido de vuelta! Racha de ${loginRes.currentStreak} días 🔥. +${loginRes.xpAwarded} XP ganados`, {
-                position: 'top-center',
-                duration: 5000,
-              });
+              if (loginRes.shieldUsed) {
+                sonnerToast.success(
+                  `🛡️ ¡Tu Seguro de Racha de La Pulpe salvó tu racha! Seguís en ${loginRes.currentStreak} días 🔥 (+${loginRes.xpAwarded} XP)`,
+                  { position: 'top-center', duration: 7000 }
+                );
+              } else {
+                sonnerToast.success(`¡Bienvenido de vuelta! Racha de ${loginRes.currentStreak} días 🔥. +${loginRes.xpAwarded} XP ganados`, {
+                  position: 'top-center',
+                  duration: 5000,
+                });
+              }
             }
           }
         } catch (e) {
@@ -928,6 +964,12 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
             });
           }
 
+          // Disparar efecto visual de La Pulpe al pegar/desbloquear postal
+          if (equippedCosmetics?.unlockEffect) {
+            setUnlockFxActive(equippedCosmetics.unlockEffect);
+            setTimeout(() => setUnlockFxActive(null), 1700);
+          }
+
           // Bono de Próximo Destino cumplido (+10 XP)
           if (res.bucketListBonus && res.bucketListBonus > 0) {
             setTimeout(() => {
@@ -1048,8 +1090,21 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ProgressContext.Provider value={{ completedPlaces, placeDetails, unlockModes, bucketList, handleCheckIn, handleCheckInWithMode, updateUnlockMode, updatePlaceDetails, toggleBucketList, communityRatings, userRatings, xp, level, currentStreak, estampillas, hasReceivedBonusToday, hasRefundedTicketToday, handleRate, userProfile, showTour, setShowTour, updateLocalXp, refreshGamification }}>
+    <ProgressContext.Provider value={{ completedPlaces, placeDetails, unlockModes, bucketList, handleCheckIn, handleCheckInWithMode, updateUnlockMode, updatePlaceDetails, toggleBucketList, communityRatings, userRatings, xp, level, currentStreak, estampillas, tikolones, equippedCosmetics, streakShields, setTikolonesLocal: setTikolones, setEquippedCosmeticsLocal: setEquippedCosmetics, hasReceivedBonusToday, hasRefundedTicketToday, handleRate, userProfile, showTour, setShowTour, updateLocalXp, refreshGamification }}>
       {children}
+      {unlockFxActive && (
+        <div className="fixed inset-0 pointer-events-none z-[140] flex items-center justify-center overflow-hidden animate-in fade-in duration-200">
+          <div className="text-5xl sm:text-7xl animate-bounce drop-shadow-[0_10px_25px_rgba(0,0,0,0.35)]">
+            {unlockFxActive === 'fx_morpho'
+              ? '🦋 ✨ 🦋'
+              : unlockFxActive === 'fx_wave'
+              ? '🌊 🐚 🌊'
+              : unlockFxActive === 'fx_gold'
+              ? '✨ ⭐ ✨'
+              : '🎉 🌴 🎊'}
+          </div>
+        </div>
+      )}
       {showOnboarding && !pathname?.includes('/2026') && <OnboardingModal onCompleted={() => setShowOnboarding(false)} />}
       <LevelUpModal 
         isOpen={showLevelUp} 

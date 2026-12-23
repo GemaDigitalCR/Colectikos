@@ -25,6 +25,12 @@ import {
   Heart
 } from 'lucide-react';
 import { getPublicReviews, toggleReviewLike, PublicReviewItem } from '../../../../actions/progress';
+import {
+  getAvatarFrameRingClass,
+  getAvatarBadgeEmoji,
+  getNameStyleClass,
+  getPulpeTitleLabel,
+} from '../../../../data/pulpeCatalog';
 import { useUser } from '@clerk/nextjs';
 import { 
   checkIsAdmin, 
@@ -698,24 +704,38 @@ export default function MuroExploradoresPage({ params }: MuroPageProps) {
                     {/* Header: User Profile */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        {rev.avatarUrl ? (
-                          <img 
-                            src={rev.avatarUrl} 
-                            alt={rev.username} 
-                            className="w-10 h-10 rounded-full object-cover border-2 border-emerald-100 shadow-sm"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-black text-sm flex items-center justify-center shadow-sm uppercase">
-                            {rev.username.slice(0, 2)}
-                          </div>
-                        )}
+                        <div className="relative shrink-0">
+                          {rev.avatarUrl ? (
+                            <img 
+                              src={rev.avatarUrl} 
+                              alt={rev.username} 
+                              className={`w-10 h-10 rounded-full object-cover border-2 border-emerald-100 shadow-sm ${getAvatarFrameRingClass(rev.cosmetics?.avatarFrame)}`}
+                            />
+                          ) : (
+                            <div className={`w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-black text-sm flex items-center justify-center shadow-sm uppercase ${getAvatarFrameRingClass(rev.cosmetics?.avatarFrame)}`}>
+                              {rev.username.slice(0, 2)}
+                            </div>
+                          )}
+                          {getAvatarBadgeEmoji(rev.cosmetics?.avatarBadge) && (
+                            <span className="pointer-events-none absolute -top-2 -left-2 text-base leading-none -rotate-12 drop-shadow-sm">
+                              {getAvatarBadgeEmoji(rev.cosmetics?.avatarBadge)}
+                            </span>
+                          )}
+                        </div>
                         <div>
-                          <h4 className="font-bold text-stone-900 text-sm leading-tight flex items-center gap-1.5">
+                          <h4 className={`font-bold text-sm leading-tight flex items-center gap-1.5 ${getNameStyleClass(rev.cosmetics?.nameStyle) || 'text-stone-900'}`}>
                             <span>@{rev.username}</span>
                           </h4>
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-md border border-emerald-100">
-                            <Award size={10} /> {lang === 'en' ? `Level ${rev.userLevel}` : `Nivel ${rev.userLevel}`}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-md border border-emerald-100">
+                              <Award size={10} /> {lang === 'en' ? `Level ${rev.userLevel}` : `Nivel ${rev.userLevel}`}
+                            </span>
+                            {getPulpeTitleLabel(rev.cosmetics?.profileTitle, lang === 'en') && (
+                              <span className="text-[10px] font-black uppercase tracking-tight text-amber-800 bg-amber-50 border border-amber-200/70 px-1.5 py-0.5 rounded-md">
+                                {getPulpeTitleLabel(rev.cosmetics?.profileTitle, lang === 'en')}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 

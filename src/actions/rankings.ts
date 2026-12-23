@@ -3,6 +3,8 @@
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
 import { getCRDate, getCRStartOfMonthUTC } from '../lib/dateUtils';
+import { getBatchPublicCosmetics } from './pulpe';
+import { PublicCosmetics } from '../data/pulpeCatalog';
 
 export type UserRankingEntry = {
   id: string;
@@ -15,7 +17,28 @@ export type UserRankingEntry = {
   isFounder?: boolean;
   provincia?: string | null;
   gapToAhead?: number;
+  cosmetics?: PublicCosmetics;
 };
+
+async function withPublicCosmetics(
+  top10: UserRankingEntry[],
+  currentUserRank: UserRankingEntry | null,
+  periodName: { es: string; en: string }
+) {
+  try {
+    const ids = [...top10.map((u) => u.id), ...(currentUserRank ? [currentUserRank.id] : [])];
+    const map = await getBatchPublicCosmetics(ids);
+    for (const u of top10) {
+      if (map[u.id]) u.cosmetics = map[u.id];
+    }
+    if (currentUserRank && map[currentUserRank.id]) {
+      currentUserRank.cosmetics = map[currentUserRank.id];
+    }
+  } catch (e) {
+    console.warn('No se pudieron adjuntar cosméticos públicos en ranking:', e);
+  }
+  return { top10, currentUserRank, periodName };
+}
 
 const FOUNDER_CUTOFF = new Date('2026-12-01T00:00:00Z');
 
@@ -162,7 +185,7 @@ export async function getGlobalXPRanking(
       }
     }
 
-    return { top10, currentUserRank, periodName };
+    return await withPublicCosmetics(top10, currentUserRank, periodName);
   }
 
   // Timeframe: 'all' (Histórico Global)
@@ -228,7 +251,7 @@ export async function getGlobalXPRanking(
     }
   }
 
-  return { top10, currentUserRank, periodName };
+  return await withPublicCosmetics(top10, currentUserRank, periodName);
 }
 
 export async function getPostalesRanking(
@@ -344,7 +367,7 @@ export async function getPostalesRanking(
     }
   }
 
-  return { top10, currentUserRank, periodName };
+  return await withPublicCosmetics(top10, currentUserRank, periodName);
 }
 
 export async function getStreakRanking(
@@ -527,7 +550,7 @@ export async function getStreakRanking(
       }
     }
 
-    return { top10, currentUserRank, periodName };
+    return await withPublicCosmetics(top10, currentUserRank, periodName);
   }
 
   // Timeframe: 'all' (Histórico Global — Récord de racha más larga de todos los tiempos)
@@ -605,5 +628,5 @@ export async function getStreakRanking(
     }
   }
 
-  return { top10, currentUserRank, periodName };
+  return await withPublicCosmetics(top10, currentUserRank, periodName);
 }

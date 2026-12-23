@@ -3,6 +3,8 @@
 import prisma from '../lib/prisma';
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { isSameCRDay, getCRStartOfDayUTC } from '../lib/dateUtils';
+import { getUserPulpeSummary } from './pulpe';
+import { EMPTY_EQUIPPED } from '../data/pulpeCatalog';
 
 export async function ensureDbUser(localUsername?: string, fallbackClerkId?: string) {
   let clerkId = null;
@@ -476,22 +478,50 @@ export async function toggleBucketListAndAwardXP(
 export async function getUserGamification(localUsername?: string, fallbackClerkId?: string) {
   try {
     const dbUser = await ensureDbUser(localUsername, fallbackClerkId);
-    if (!dbUser) return { xp: 0, level: 1, estampillas: 0, onboardingCompleted: true, fechaBonoTicket: null };
+    if (!dbUser) {
+      return {
+        xp: 0,
+        level: 1,
+        estampillas: 0,
+        tikolones: 0,
+        equippedCosmetics: { ...EMPTY_EQUIPPED },
+        streakShields: 0,
+        onboardingCompleted: true,
+        fechaBonoTicket: null,
+      };
+    }
 
-    const activeUser = await checkAndResetStamps(dbUser.id);
-    if (!activeUser) return { xp: dbUser.xp, level: dbUser.level, estampillas: 0, fechaBonoTicket: dbUser.fechaBonoTicket, fechaDevolucionTicket: dbUser.fechaDevolucionTicket, bucketList: dbUser.bucketList };
+    const [activeUser, pulpeSummary] = await Promise.all([
+      checkAndResetStamps(dbUser.id),
+      getUserPulpeSummary(dbUser.id),
+    ]);
+    const finalUser = activeUser || dbUser;
 
     return { 
-      xp: activeUser.xp, 
-      level: activeUser.level, 
-      estampillas: activeUser.estampillasDisponibles,
-      onboardingCompleted: activeUser.onboardingCompleted,
-      fechaBonoTicket: activeUser.fechaBonoTicket,
-      fechaDevolucionTicket: activeUser.fechaDevolucionTicket,
-      bucketList: activeUser.bucketList
+      xp: finalUser.xp, 
+      level: finalUser.level, 
+      estampillas: finalUser.estampillasDisponibles,
+      tikolones: finalUser.tikolones,
+      equippedCosmetics: pulpeSummary.equipped,
+      streakShields: pulpeSummary.streakShields,
+      onboardingCompleted: finalUser.onboardingCompleted,
+      fechaBonoTicket: finalUser.fechaBonoTicket,
+      fechaDevolucionTicket: finalUser.fechaDevolucionTicket,
+      bucketList: finalUser.bucketList
     };
   } catch (error) {
-    return { xp: 0, level: 1, estampillas: 0, onboardingCompleted: true, fechaBonoTicket: null, fechaDevolucionTicket: null, bucketList: [] };
+    return {
+      xp: 0,
+      level: 1,
+      estampillas: 0,
+      tikolones: 0,
+      equippedCosmetics: { ...EMPTY_EQUIPPED },
+      streakShields: 0,
+      onboardingCompleted: true,
+      fechaBonoTicket: null,
+      fechaDevolucionTicket: null,
+      bucketList: [],
+    };
   }
 }
 
@@ -720,13 +750,36 @@ export async function recordDailyLogin(localUsername?: string, fallbackClerkId?:
         }
       }
 
+      let shieldUsed = false;
       if (isConsecutive) {
         newStreak = Math.max(user.currentStreak + 1, activityConsecutiveBeforeToday + 1);
         // 10 base + 5 por cada día de racha (Max 50)
         xpAwarded = Math.min(10 + (newStreak * 5), 50);
       } else {
-        newStreak = 1; // Se rompió la racha o primera vez
-        xpAwarded = 10;
+        // Seguro de Racha de La Pulpe: si tenía racha >= 2 y cuenta con escudo guardado, lo consumimos para salvar su racha
+        if (user.currentStreak >= 2) {
+          const [shieldBuys, shieldUses] = await Promise.all([
+            tx.userActionLog.count({ where: { userId, actionType: 'PULPE_STREAK_SHIELD_BUY' } }),
+            tx.userActionLog.count({ where: { userId, actionType: 'PULPE_STREAK_SHIELD_USE' } }),
+          ]);
+          if (shieldBuys - shieldUses > 0) {
+            shieldUsed = true;
+            newStreak = user.currentStreak + 1;
+            xpAwarded = Math.min(10 + (newStreak * 5), 50);
+            await tx.userActionLog.create({
+              data: {
+                userId,
+                actionType: 'PULPE_STREAK_SHIELD_USE',
+                targetId: 'shield_streak',
+                xpAwarded: 0,
+              }
+            });
+          }
+        }
+        if (!shieldUsed) {
+          newStreak = 1; // Se rompió la racha o primera vez
+          xpAwarded = 10;
+        }
       }
 
       let streakBonus = 0;
@@ -763,6 +816,7 @@ export async function recordDailyLogin(localUsername?: string, fallbackClerkId?:
       return { 
         success: true,
         streakUpdated: true,
+        shieldUsed,
         newStreak,
         bonusAwarded: streakBonus,
         xpAwarded: totalXpEarned, 

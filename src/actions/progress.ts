@@ -4,6 +4,8 @@ import prisma from '../lib/prisma';
 import { isSameCRDay } from '../lib/dateUtils';
 import { ensureDbUser } from './gamification';
 import { sendReviewLikeNotification } from '../lib/pushNotifications';
+import { getBatchPublicCosmetics } from './pulpe';
+import { PublicCosmetics } from '../data/pulpeCatalog';
 
 export async function updateUserProgressNote(
   lugarId: string, 
@@ -289,6 +291,7 @@ export interface PublicReviewItem {
   ratingScore?: number;
   likesCount?: number;
   hasLiked?: boolean;
+  cosmetics?: PublicCosmetics;
 }
 
 export async function getPublicReviews(filters?: {
@@ -436,6 +439,8 @@ export async function getPublicReviews(filters?: {
       });
     }
 
+    const cosmeticsMap = await getBatchPublicCosmetics(records.map((r) => r.userId));
+
     let items: PublicReviewItem[] = records.map((r: any) => ({
       id: r.id,
       lugarId: r.lugarId,
@@ -455,6 +460,7 @@ export async function getPublicReviews(filters?: {
       ratingScore: ratingMap.get(`${r.userId}_${r.lugarId}`) || 0,
       likesCount: r._count?.likes ?? 0,
       hasLiked: Boolean(r.likes && r.likes.length > 0),
+      cosmetics: cosmeticsMap[r.userId],
     }));
 
     if (isRatingSort) {

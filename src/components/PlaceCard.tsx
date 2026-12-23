@@ -19,6 +19,7 @@ import { useLugaresData } from '../context/LugaresContext';
 import { getProvincesForLugar } from '../utils/getLugares';
 import { getPlaceUnlockMode } from '../utils/modeHelper';
 import { getShortPlaceTitle } from '../utils/shortTitle';
+import { getPostcardFrameClass } from '../data/pulpeCatalog';
 
 interface PlaceCardProps {
   lugar: Lugar;
@@ -45,7 +46,10 @@ const getProvinceImage = (provinceId: string, progressPercentage: number) => {
 
 export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedState, progressPercentage, rotationClass = '', albumMode = 'illustrations' }: PlaceCardProps) {
   const dict = useDictionary();
-  const { placeDetails, updatePlaceDetails, bucketList, toggleBucketList, unlockModes, handleCheckInWithMode, updateUnlockMode, handleRate, estampillas, hasReceivedBonusToday, hasRefundedTicketToday, userProfile } = (useProgress() as any);
+  const { placeDetails, updatePlaceDetails, bucketList, toggleBucketList, unlockModes, handleCheckInWithMode, updateUnlockMode, handleRate, estampillas, hasReceivedBonusToday, hasRefundedTicketToday, userProfile, equippedCosmetics } = (useProgress() as any);
+
+  const pulpeFrameId = equippedCosmetics?.postcardFrame as string | null | undefined;
+  const pulpeFrameClass = getPostcardFrameClass(pulpeFrameId);
 
   const currentDetails = placeDetails[lugar.id] || { date: '', note: '', isPublic: false };
   const isInBucketList = bucketList?.includes(lugar.id);
@@ -370,7 +374,7 @@ export default function PlaceCard({ lugar, isCompleted, onCheckIn, isDerivedStat
       <div 
         ref={cardRef} 
         id={`lugar-${lugar.id}`} 
-        className={`bg-white p-1.5 sm:p-2.5 pb-1 sm:pb-2 rounded-sm shadow-lg border-2 ${borderClass} flex flex-col group transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl relative ${rotationClass} hover:rotate-0 hover:scale-105 hover:z-10 cursor-pointer`}
+        className={`bg-white p-1.5 sm:p-2.5 pb-1 sm:pb-2 rounded-sm shadow-lg border-2 ${borderClass} ${pulpeFrameClass} flex flex-col group transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl relative ${rotationClass} hover:rotate-0 hover:scale-105 hover:z-10 cursor-pointer`}
         onClick={() => setIsMobileExpanded(!isMobileExpanded)}
       >
         
